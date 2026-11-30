@@ -1078,8 +1078,7 @@ onMounted(fetchStudents)
   grid-template-columns: 1fr 260px;
   gap: 28px;
   padding: 40px 46px;
-  background: linear-gradient(135deg, rgba(10, 14, 39, 0.98), rgba(17, 22, 56, 0.98));
-  backdrop-filter: blur(20px);
+  background: transparent;
 }
 
 .brand-panel {
@@ -1124,7 +1123,7 @@ onMounted(fetchStudents)
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #a855f7;
+  color: #334155;
 }
 
 .brand-copy h1 {
@@ -1134,17 +1133,14 @@ onMounted(fetchStudents)
   line-height: 1;
   text-transform: uppercase;
   font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif;
-  background: linear-gradient(135deg, #ffffff, #a855f7);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: #0f172a;
 }
 
 .motto {
   margin-top: 8px;
   font-size: 13px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.8);
+  color: #334155;
 }
 
 .term-panel {
@@ -1153,28 +1149,24 @@ onMounted(fetchStudents)
   flex-direction: column;
   justify-content: center;
   padding: 24px;
-  border: 2px solid rgba(168, 85, 247, 0.3);
+  border: 2px solid #64748b;
   border-radius: 16px;
-  background: rgba(168, 85, 247, 0.1);
-  backdrop-filter: blur(10px);
+  background: transparent;
   text-align: center;
-  color: white;
+  color: #0f172a;
 }
 
 .term-panel strong {
   margin: 8px 0;
   font-size: 30px;
   font-weight: 900;
-  background: linear-gradient(135deg, #ffffff, #a855f7);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: #0f172a;
 }
 
 .term-panel small {
   font-size: 16px;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.9);
+  color: #334155;
 }
 
 .term-panel span {
@@ -1182,7 +1174,7 @@ onMounted(fetchStudents)
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.7);
+  color: #475569;
 }
 
 /* School Contact */
