@@ -392,6 +392,17 @@ const handlePrintAll = (existingPopup?: Window | null) => {
         padding-bottom: 1.5mm !important;
       }
 
+      /* Gradient-text headers stay readable in black & white print */
+      #print-area-section .brand-copy h1,
+      #print-area-section .term-panel strong,
+      #print-area-section .section-title strong {
+        -webkit-text-fill-color: #111 !important;
+        color: #111 !important;
+        background: none !important;
+        -webkit-background-clip: initial !important;
+        background-clip: initial !important;
+      }
+
       /* Preserve all colors */
       * {
         -webkit-print-color-adjust: exact !important;
