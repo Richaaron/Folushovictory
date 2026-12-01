@@ -277,7 +277,7 @@ onMounted(fetchData)
               <Star class="inline h-3 w-3" /> Official Academic Report
             </p>
             <h1>{{ data.school?.name || 'School Name' }}</h1>
-            <p class="motto">{{ data.school?.motto || 'Excellence in Education' }}</p>
+            <p class="motto">{{ data.school?.motto || 'Fountain of Knowledge' }}</p>
           </div>
         </div>
 

@@ -2,7 +2,7 @@ import { SafeDatabase } from "../firestore-utils/index.js";
 
 const defaultSchoolSettings = {
   name: "Folusho Victory Schools",
-  motto: "Knowledge - Integrity - Excellence",
+  motto: "Fountain of Knowledge",
   address: "",
   phone: "",
   email: "",
