@@ -459,141 +459,59 @@ tr:hover td {
   }
 }
 
-@media (max-width: 768px) {
-  :root {
-    --bg-page: #020817;
-    --bg-card: #0f172a;
-    --bg-subtle: #111827;
-    --text-heading: #e2e8f0;
-    --text-body: #f8fafc;
-    --text-secondary: #cbd5e1;
-    --text-muted: #94a3b8;
-    --border-card: rgba(148, 163, 184, 0.28);
+/* ════════════════════════════════════════════════════════════════
+   MOBILE REFINEMENTS (≤768px)
+   Mobile keeps the SAME sky-blue & gold brand as desktop — light cards
+   with dark, high-contrast write-ups — only tightened so nothing renders
+   oversized and nothing overflows the viewport.
+═════════════════════════════════════════════════════════ */
+@media screen and (max-width: 768px) {
+  /* Slightly tighten the overall scale on phones (Tailwind sizes are rem-based,
+     so this shrinks type AND spacing together by a small amount). Inputs keep
+     their own fixed 16px so iOS never auto-zooms. */
+  html {
+    font-size: 15px;
   }
 
+  /* Contain any horizontal overflow instead of letting the browser zoom the
+     whole page out (which is what made the UI read as "too large"/broken). */
   html, body {
-    background:
-      radial-gradient(circle at top, rgba(14, 165, 233, 0.18), transparent 30%),
-      radial-gradient(circle at bottom right, rgba(251, 191, 36, 0.12), transparent 28%),
-      linear-gradient(180deg, #020817 0%, #0f172a 45%, #111827 100%);
-    color: var(--text-body);
+    overflow-x: hidden;
+    touch-action: pan-y;
   }
 
-  body {
-    min-height: 100vh;
+  /* Media can never stretch the page wider than the phone. */
+  img, svg, video, canvas {
+    max-width: 100%;
   }
 
-  #app,
-  .app-shell {
-    background: rgba(2, 8, 23, 0.96);
-    min-height: 100vh;
-    color: var(--text-body);
+  /* Wide data grids scroll inside their own frame rather than widening the
+     page and clipping the right-hand columns (invisible write-ups). */
+  table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
-  #app {
-    max-width: 430px;
-    margin: 0 auto;
-    border-left: 1px solid rgba(148, 163, 184, 0.12);
-    border-right: 1px solid rgba(148, 163, 184, 0.12);
-    box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.05), 0 22px 60px rgba(2, 6, 23, 0.55);
-  }
-
-  /* Prevent the "shrunken desktop" look by tightening the mobile layout.
-     Any LIGHT surface is switched to the dark mobile surface so text (forced
-     light below) always stays readable. The #app prefix is required so this
-     beats the desktop white-card rules (article:not(...) / section:not(...)),
-     which otherwise win on specificity and leave white cards with light text. */
-  #app :is(
-    .glass-card, .parchment-card, .academic-card,
-    article, section,
-    [class*="bg-white"],
-    [class*="bg-[#FFFFFF]"], [class*="bg-[#F8FAFC]"],
-    [class~="bg-slate-50"], [class~="bg-slate-100"], [class~="bg-slate-200"], [class~="bg-slate-300"],
-    [class~="bg-sky-50"], [class~="bg-sky-100"], [class~="bg-sky-200"],
-    [class~="bg-blue-50"], [class~="bg-blue-100"],
-    [class~="bg-emerald-50"], [class~="bg-emerald-100"], [class~="bg-emerald-200"],
-    [class~="bg-amber-50"], [class~="bg-amber-100"], [class~="bg-amber-200"], [class~="bg-amber-300"],
-    [class~="bg-yellow-50"], [class~="bg-yellow-100"],
-    [class~="bg-red-50"], [class~="bg-red-100"], [class~="bg-red-200"],
-    [class~="bg-rose-50"], [class~="bg-rose-100"],
-    [class~="bg-purple-50"], [class~="bg-purple-100"],
-    [class*="bg-[#EFF6FF]"], [class*="bg-[#ECFDF5]"], [class*="bg-[#FFFBEB]"],
-    [class*="bg-[#FEF3C7]"], [class*="bg-[#F0F9FF]"], [class*="bg-[#C9A84C]"]
-  ) {
-    background: rgba(15, 23, 42, 0.94) !important;
-    border: 1px solid rgba(148, 163, 184, 0.22) !important;
-    box-shadow: 0 10px 30px rgba(2, 6, 23, 0.28) !important;
-    color: var(--text-body) !important;
-  }
-
+  /* Relax card padding so the UI reads at phone scale. */
   .glass-card,
   .parchment-card,
   .academic-card {
     padding: 1rem !important;
     border-radius: 14px !important;
   }
+}
 
-  /* Force EVERY text element to a light, readable color. The previous rule
-     only covered p/span/label/etc., so text in <div>s (e.g. the landing page
-     stat numbers) kept its dark desktop color and disappeared on dark cards. */
-  #app,
-  #app * {
-    color: var(--text-body) !important;
+/* Very small phones: shrink one more notch for comfortable single-column reading. */
+@media screen and (max-width: 420px) {
+  html {
+    font-size: 14px;
   }
 
-  h1, h2, h3, h4, h5, h6,
-  .academic-heading,
-  .neon-heading,
-  .gradient-text {
-    color: #f8fafc !important;
-  }
-
-  /* Gradient headings rely on transparent text-fill; make them solid light so
-     they remain visible on the dark mobile theme. */
-  .gradient-text {
-    background: none !important;
-    -webkit-background-clip: border-box !important;
-    -webkit-text-fill-color: #f8fafc !important;
-  }
-
-  #app [class*="text-slate-400"],
-  #app [class*="text-slate-500"],
-  #app [class*="text-slate-600"],
-  #app [class*="text-gray-500"],
-  #app [class*="text-gray-600"],
-  #app [class*="text-[#6B7280]"],
-  #app [class*="text-[#9CA3AF]"] {
-    color: var(--text-secondary) !important;
-  }
-
-  input, select, textarea,
-  .modern-input,
-  .academic-input {
-    background-color: rgba(15, 23, 42, 0.92) !important;
-    border-color: rgba(148, 163, 184, 0.35) !important;
-    color: var(--text-body) !important;
-  }
-
-  input::placeholder, textarea::placeholder,
-  .modern-input::placeholder,
-  .academic-input::placeholder {
-    color: #94a3b8 !important;
-  }
-
-  button:not(.inline-button),
-  .touch-target {
-    min-height: 44px;
-  }
-
-  html, body {
-    overflow-x: hidden;
-    touch-action: pan-y;
-  }
-
-  .modal-backdrop,
-  [class*="inset-0"][class*="bg-slate-950"],
-  [class*="inset-0"][class*="bg-black"],
-  [class*="inset-0"][class*="bg-slate-900"] {
-    background: rgba(2, 6, 23, 0.74) !important;
+  .glass-card,
+  .parchment-card,
+  .academic-card {
+    padding: 0.875rem !important;
   }
 }
