@@ -30,6 +30,7 @@ class TeachersFragment : Fragment() {
     private lateinit var btnRefreshTeachers: Button
     private lateinit var tvTeacherCount: TextView
     private var allTeachers: List<Teacher> = emptyList()
+    private var allClasses: List<com.folushovictory.schools.models.Class> = emptyList()
     
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -61,7 +62,21 @@ class TeachersFragment : Fragment() {
             filterTeachers(it?.toString().orEmpty())
         }
         
+        loadClasses()
         loadTeachers()
+    }
+    
+    private fun loadClasses() {
+        lifecycleScope.launch {
+            try {
+                val response = RetrofitClient.api.getClasses()
+                if (response.isSuccessful && response.body() != null) {
+                    allClasses = response.body()!!.classes
+                }
+            } catch (_: Exception) {
+                // Class list is only needed for form-class selection; ignore failures here.
+            }
+        }
     }
     
     private fun loadTeachers() {
@@ -92,9 +107,19 @@ class TeachersFragment : Fragment() {
             val search = query.trim().lowercase()
             teacher.displayName.lowercase().contains(search) ||
             teacher.username.lowercase().contains(search) ||
-            (teacher.formClassId?.lowercase()?.contains(search) ?: false)
+            teacherFormClassNames(teacher).any { it.lowercase().contains(search) }
         }
         updateTeacherList(filtered)
+    }
+
+    private fun teacherFormClassIds(teacher: Teacher): List<String> {
+        val ids = teacher.formClassIds
+        if (!ids.isNullOrEmpty()) return ids
+        return teacher.formClassId?.let { listOf(it) } ?: emptyList()
+    }
+
+    private fun teacherFormClassNames(teacher: Teacher): List<String> {
+        return teacherFormClassIds(teacher).mapNotNull { id -> allClasses.find { it.id == id }?.name }
     }
 
     private fun showTeacherDialog(teacher: Teacher? = null) {
@@ -112,10 +137,38 @@ class TeachersFragment : Fragment() {
             setText(teacher?.email ?: "")
         }
 
-        val formClassInput = EditText(requireContext()).apply {
-            hint = "Form class ID (optional)"
-            inputType = InputType.TYPE_CLASS_TEXT
-            setText(teacher?.formClassId ?: "")
+        // A teacher may be form teacher for more than one class.
+        val selectedFormClassIds = teacherFormClassIds(teacher ?: Teacher(username = "", displayName = "")).toMutableSet()
+
+        fun selectedNamesText(): String {
+            val names = selectedFormClassIds.mapNotNull { id -> allClasses.find { it.id == id }?.name }
+            return "Form classes: " + (if (names.isEmpty()) "None" else names.joinToString(", "))
+        }
+
+        val formClassLabel = TextView(requireContext()).apply {
+            text = selectedNamesText()
+            setPadding(0, 24, 0, 8)
+        }
+
+        val formClassButton = Button(requireContext()).apply {
+            text = "Select form classes"
+            setOnClickListener {
+                if (allClasses.isEmpty()) {
+                    Toast.makeText(requireContext(), "Classes are still loading", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                val names = allClasses.map { it.name }.toTypedArray()
+                val checked = allClasses.map { selectedFormClassIds.contains(it.id) }.toBooleanArray()
+                AlertDialog.Builder(requireContext())
+                    .setTitle("Form classes")
+                    .setMultiChoiceItems(names, checked) { _, which, isChecked ->
+                        val id = allClasses[which].id
+                        if (isChecked) selectedFormClassIds.add(id) else selectedFormClassIds.remove(id)
+                        formClassLabel.text = selectedNamesText()
+                    }
+                    .setPositiveButton("OK", null)
+                    .show()
+            }
         }
 
         val container = LinearLayout(requireContext()).apply {
@@ -123,7 +176,8 @@ class TeachersFragment : Fragment() {
             setPadding(32, 24, 32, 0)
             addView(displayNameInput)
             addView(emailInput)
-            addView(formClassInput)
+            addView(formClassButton)
+            addView(formClassLabel)
         }
 
         AlertDialog.Builder(requireContext())
@@ -137,12 +191,12 @@ class TeachersFragment : Fragment() {
                     return@setPositiveButton
                 }
 
-                val formClassId = formClassInput.text.toString().trim().takeIf { it.isNotEmpty() }
+                val formClassIds = selectedFormClassIds.toList()
 
                 lifecycleScope.launch {
                     try {
                         if (teacher == null) {
-                            val request = TeacherCreateRequest(displayName = displayName, email = email, formClassId = formClassId)
+                            val request = TeacherCreateRequest(displayName = displayName, email = email, formClassIds = formClassIds)
                             val createResponse = RetrofitClient.api.createTeacher(request)
                             if (createResponse.isSuccessful) {
                                 Toast.makeText(requireContext(), "Teacher created", Toast.LENGTH_SHORT).show()
@@ -151,7 +205,7 @@ class TeachersFragment : Fragment() {
                                 Toast.makeText(requireContext(), "Failed to create teacher", Toast.LENGTH_SHORT).show()
                             }
                         } else {
-                            val request = TeacherUpdateRequest(displayName = displayName, email = email, formClassId = formClassId)
+                            val request = TeacherUpdateRequest(displayName = displayName, email = email, formClassIds = formClassIds)
                             val updateResponse = RetrofitClient.api.updateTeacher(teacher.username, request)
                             if (updateResponse.isSuccessful) {
                                 Toast.makeText(requireContext(), "Teacher updated", Toast.LENGTH_SHORT).show()

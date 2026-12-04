@@ -3,13 +3,15 @@ package com.folushovictory.schools.models
 data class TeacherCreateRequest(
     val displayName: String,
     val email: String? = null,
-    val formClassId: String? = null
+    val formClassId: String? = null,
+    val formClassIds: List<String>? = null
 )
 
 data class TeacherUpdateRequest(
     val displayName: String? = null,
     val email: String? = null,
-    val formClassId: String? = null
+    val formClassId: String? = null,
+    val formClassIds: List<String>? = null
 )
 
 data class CreateTeacherResponse(

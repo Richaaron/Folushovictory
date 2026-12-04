@@ -7,7 +7,8 @@ data class Class(
     val track: String? = null,
     val assessmentType: String? = null,
     val formTeacherUsername: String? = null,
-    val subjectIds: List<String>? = null
+    val subjectIds: List<String>? = null,
+    val studentIds: List<String>? = null
 )
 
 data class ClassesResponse(

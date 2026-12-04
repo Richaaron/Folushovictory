@@ -58,9 +58,11 @@ class TeacherDashboardFragment : Fragment() {
         }
 
         btnFormClass.setOnClickListener {
-            selectedClass?.let { selectedClass ->
-                Toast.makeText(requireContext(), "Form class: ${selectedClass.name}", Toast.LENGTH_SHORT).show()
-            } ?: Toast.makeText(requireContext(), "No form class available", Toast.LENGTH_SHORT).show()
+            if (selectedClass == null) {
+                Toast.makeText(requireContext(), "No form class assigned yet", Toast.LENGTH_SHORT).show()
+            } else {
+                openFormClassManagement()
+            }
         }
 
         tvTeacherName.text = "Welcome, Teacher"
@@ -86,15 +88,16 @@ class TeacherDashboardFragment : Fragment() {
 
                 if (formClassesResponse.isSuccessful && formClassesResponse.body() != null) {
                     val classes = formClassesResponse.body()!!.classes
-                    tvTotalStudents.text = classes.size.toString()
-                    rvAssignedClasses.adapter = ClassAdapter(classes) { selectedClass ->
+                    // A teacher may be form teacher for more than one class
+                    tvTotalStudents.text = classes.sumOf { it.studentIds?.size ?: 0 }.toString()
+                    rvAssignedClasses.adapter = ClassAdapter(classes, showStudentCount = true) { selectedClass ->
                         this@TeacherDashboardFragment.selectedClass = selectedClass
-                        Toast.makeText(requireContext(), "Form class: ${selectedClass.name}", Toast.LENGTH_SHORT).show()
+                        openFormClassManagement()
                     }
                     selectedClass = classes.firstOrNull()
                 } else {
                     tvTotalStudents.text = "0"
-                    rvAssignedClasses.adapter = ClassAdapter(emptyList()) {}
+                    rvAssignedClasses.adapter = ClassAdapter(emptyList(), showStudentCount = true) {}
                 }
 
                 if (assignmentsResponse.isSuccessful && assignmentsResponse.body() != null) {
@@ -113,6 +116,13 @@ class TeacherDashboardFragment : Fragment() {
                 progressBar.visibility = View.GONE
             }
         }
+    }
+
+    private fun openFormClassManagement() {
+        parentFragmentManager.beginTransaction()
+            .replace(R.id.fragmentContainer, FormClassManagementFragment())
+            .addToBackStack(null)
+            .commit()
     }
 
     private fun openScoreEntryForAssignment(assignment: Assignment) {

@@ -9,6 +9,7 @@ import com.folushovictory.schools.models.Class
 
 class ClassAdapter(
     private val classes: List<Class>,
+    private val showStudentCount: Boolean = false,
     private val onClassClick: (Class) -> Unit
 ) : RecyclerView.Adapter<ClassAdapter.ClassViewHolder>() {
 
@@ -28,7 +29,11 @@ class ClassAdapter(
         val schoolClass = classes[position]
         holder.tvClassName.text = schoolClass.name
         holder.tvClassLevel.text = schoolClass.level
-        holder.tvClassTrack.text = schoolClass.track ?: "Teacher assigned"
+        holder.tvClassTrack.text = when {
+            showStudentCount && schoolClass.studentIds != null ->
+                "${schoolClass.studentIds.size} Students Enrolled"
+            else -> schoolClass.track ?: "Teacher assigned"
+        }
         holder.itemView.setOnClickListener { onClassClick(schoolClass) }
     }
 

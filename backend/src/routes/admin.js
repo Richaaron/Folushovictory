@@ -7,7 +7,7 @@ import { generateTeacherUsername, generateStudentId, generateParentUsername } fr
 import { generateRandomPassword, generateStudentPin, hashPassword } from "../security.js";
 import { createUser, deleteUser, getUserByEmail, getUserByUsername, updateUser } from "../repos/users.js";
 import { createStudent, createStudentWithParent, listStudentsByClass, countStudentsByClass, updateStudent, deleteStudent, getStudentById } from "../repos/students.js";
-import { createClass, listClasses, updateClass, getClassById, revokeFormTeacherStatus } from "../repos/classes.js";
+import { createClass, listClasses, updateClass, getClassById, revokeFormTeacherStatus, assignFormClasses } from "../repos/classes.js";
 import { validateStudentPayload, validateStudentUpdatePayload, validateEmail } from "../validation.js";
 import { createSubject, listSubjects, getSubjectById, deleteSubject } from "../repos/subjects.js";
 import { createAssignment, deleteAssignmentsByTeacher } from "../repos/assignments.js";
@@ -187,17 +187,23 @@ adminRouter.post(
       return res.status(400).json({ error: "subjectIds must be an array." });
     }
     const subjectIds = [...new Set((body.subjectIds || []).map((id) => String(id).trim()).filter(Boolean))];
-    const formClassId = body.formClassId ? String(body.formClassId).trim() : null;
-    if (!formClassId && subjectIds.length === 0) {
+    if (body.formClassIds !== undefined && !Array.isArray(body.formClassIds)) {
+      return res.status(400).json({ error: "formClassIds must be an array." });
+    }
+    const rawFormClassIds = Array.isArray(body.formClassIds)
+      ? body.formClassIds
+      : (body.formClassId ? [body.formClassId] : []);
+    const formClassIds = [...new Set(rawFormClassIds.map((id) => String(id).trim()).filter(Boolean))];
+    if (formClassIds.length === 0 && subjectIds.length === 0) {
       return res.status(400).json({ error: "Assign a form class or at least one subject before creating the teacher account." });
     }
 
-    const formClass = formClassId ? await getClassById(formClassId) : null;
-    if (formClassId && !formClass) {
-      return res.status(400).json({ error: "The selected form class was not found." });
+    const formClasses = await Promise.all(formClassIds.map((id) => getClassById(id)));
+    if (formClasses.some((cls) => !cls)) {
+      return res.status(400).json({ error: "One or more selected form classes were not found." });
     }
-    if (formClass?.formTeacherUsername) {
-      return res.status(409).json({ error: "The selected form class already has a form teacher." });
+    if (formClasses.some((cls) => cls.formTeacherUsername)) {
+      return res.status(409).json({ error: "One or more selected form classes already have a form teacher." });
     }
 
     const selectedSubjects = await Promise.all(subjectIds.map((id) => getSubjectById(id)));
@@ -213,7 +219,8 @@ adminRouter.post(
       return normalized;
     };
     const primarySubjects = selectedSubjects.filter((subject) => normalizeLevel(subject.level) === "Primary");
-    if (primarySubjects.length && (!formClass || normalizeLevel(formClass.level) !== "Primary")) {
+    const hasPrimaryFormClass = formClasses.some((cls) => normalizeLevel(cls.level) === "Primary");
+    if (primarySubjects.length && !hasPrimaryFormClass) {
       return res.status(400).json({ error: "Primary subjects must be assigned with a primary or nursery class." });
     }
 
@@ -222,7 +229,7 @@ adminRouter.post(
       const subjectLevel = normalizeLevel(subject.level);
       return allClasses
         .filter((classRecord) => normalizeLevel(classRecord.level) === subjectLevel)
-        .filter((classRecord) => subjectLevel !== "Primary" || classRecord.id === formClassId)
+        .filter((classRecord) => subjectLevel !== "Primary" || formClassIds.includes(classRecord.id))
         .map((classRecord) => ({
           classId: classRecord.id,
           subjectId: subject.id
@@ -232,9 +239,9 @@ adminRouter.post(
     const username = (await generateTeacherUsername()).toLowerCase();
     const temporaryPassword = generateRandomPassword(12);
     const passwordHash = await hashPassword(temporaryPassword);
-    const teacherType = formClassId && subjectIds.length
+    const teacherType = formClassIds.length && subjectIds.length
       ? "DUAL_ROLE"
-      : formClassId
+      : formClassIds.length
         ? "FORM_TEACHER"
         : "SUBJECT_TEACHER";
 
@@ -248,13 +255,11 @@ adminRouter.post(
         displayName,
         passwordHash,
         teacherType,
-        formClassId
+        formClassId: formClassIds[0] || null
       }, { docId: username });
       userCreated = true;
 
-      if (formClassId) {
-        await updateClass(formClassId, { formTeacherUsername: username });
-      }
+      await assignFormClasses(username, formClassIds);
       await Promise.all(assignments.map((assignment) => createAssignment({
         teacherUsername: username,
         ...assignment,
@@ -313,7 +318,7 @@ adminRouter.post(
       actor: req.user.username,
       role: Roles.ADMIN,
       action: "Created teacher account",
-      details: { username, email, subjectCount: subjectIds.length, formClassId },
+      details: { username, email, subjectCount: subjectIds.length, formClassIds },
       resourceType: "teacher",
       resourceId: username
     }).catch((error) => console.error("Activity log failed:", error));
@@ -333,7 +338,8 @@ adminRouter.post(
         emailError,
         ...(!emailSent || !adminEmailSent ? { temporaryPassword } : {}),
         subjectsAssigned: subjectIds.length,
-        formClassAssigned: !!formClassId
+        formClassIds,
+        formClassAssigned: formClassIds.length > 0
       }
     });
   })
@@ -476,13 +482,13 @@ adminRouter.put(
   "/teachers/:username",
   asyncHandler(async (req, res) => {
     const { username } = req.params;
-    const { displayName, email, formClassId } = req.body || {};
+    const { displayName, email, formClassId, formClassIds } = req.body || {};
     const normalizedUsername = String(username).toLowerCase().trim();
     
     // Log incoming payload to aid debugging for update failures
     const payload = req.body || {};
     console.log(`[Admin] PUT /teachers/${username} payload:`, JSON.stringify(payload));
-    console.log(`[Admin] Updating teacher ${username}. formClassId: ${formClassId}`);
+    console.log(`[Admin] Updating teacher ${username}. formClassIds: ${JSON.stringify(formClassIds)}`);
     
     try {
       // 1. Update User Record (only metadata fields existing on users)
@@ -493,13 +499,16 @@ adminRouter.put(
       });
       console.log(`[Admin] Step 1: updateUser returned for ${username}:`, updated ? 'ok' : 'null');
 
-      // 2. Handle Form Teacher Revocation/Assignment
-      if (formClassId !== undefined) {
-        console.log(`[Admin] Step 2: Handling form class assignment for ${username} to class ${formClassId}`);
+      // 2. Handle Form Teacher Revocation/Assignment (supports multiple form classes)
+      if (formClassIds !== undefined || formClassId !== undefined) {
+        const rawFormClassIds = Array.isArray(formClassIds)
+          ? formClassIds
+          : (formClassId ? [formClassId] : []);
+        const nextFormClassIds = [...new Set(rawFormClassIds.map((id) => String(id).trim()).filter(Boolean))];
+        console.log(`[Admin] Step 2: Setting form classes for ${username} to [${nextFormClassIds.join(", ")}]`);
         await revokeFormTeacherStatus(username);
-        if (formClassId) {
-          await updateClass(formClassId, { formTeacherUsername: normalizedUsername });
-        }
+        await assignFormClasses(username, nextFormClassIds);
+        await updateUser(username, { formClassId: nextFormClassIds[0] || null });
       }
 
       // 3. Handle Atomic Assignment Replacement
@@ -623,9 +632,10 @@ adminRouter.get(
       const assignedSubjectIds = [...new Set(assignDocs.map(doc => doc.subjectId))];
       const selectedClassIds = [...new Set(assignDocs.map(doc => doc.classId))];
       
-      // Fetch form class
+      // Fetch form classes (a teacher may be form teacher for multiple classes)
       const { data: classDocs } = await SafeDatabase.query("classes", [["formTeacherUsername", "==", username]], { pageSize: 1000 });
-      const formClassId = classDocs[0]?.id || "";
+      const formClassIds = classDocs.map((doc) => doc.id);
+      const formClassId = formClassIds[0] || "";
       
       return { 
         username, 
@@ -633,7 +643,8 @@ adminRouter.get(
         email: u.email || "",
         assignedSubjectIds,
         selectedClassIds,
-        formClassId
+        formClassId,
+        formClassIds
       };
     }));
 

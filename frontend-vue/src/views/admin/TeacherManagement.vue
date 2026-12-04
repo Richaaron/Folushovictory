@@ -38,10 +38,21 @@ const newTeacher = ref({
   department: 'Primary/Nursery', // 'Primary/Nursery' or 'Secondary'
   roleType: 'Subject Teacher', // 'Form Teacher', 'Subject Teacher', or 'Dual Role'
   secondaryLevel: 'Both', // 'JSS', 'SSS', or 'Both'
-  formClassId: '', // For Form/Dual roles
+  formClassIds: [] as string[], // For Form/Dual roles (a teacher may oversee several classes)
   selectedClassIds: [] as string[], // For Subject/Dual roles
   assignedSubjectIds: [] as string[]
 })
+
+const getFormClassIds = (teacher: any): string[] => {
+  if (Array.isArray(teacher?.formClassIds) && teacher.formClassIds.length) return teacher.formClassIds
+  return teacher?.formClassId ? [teacher.formClassId] : []
+}
+
+const getTeacherFormClassNames = (teacher: any) => {
+  return getFormClassIds(teacher)
+    .map((id: string) => classes.value.find((c: any) => c.id === id)?.name)
+    .filter(Boolean) as string[]
+}
 
 const isPrimaryClass = (classId: string) => {
   const cls = classes.value.find((c: any) => c.id === classId)
@@ -78,7 +89,7 @@ const normalizeAssignedSubjectIds = (subjectIds: string[] = []) => {
 const getTeacherDepartment = (teacher: any) => {
   const primarySubjects = subjects.value.filter((s: any) => normalizeLevel(s.level) === 'Primary')
   const hasPrimarySubject = teacher.assignedSubjectIds?.some((id: string) => primarySubjects.some((subject: any) => subjectMatchesId(subject, id)))
-  const hasPrimaryFormClass = Boolean(teacher.formClassId && isPrimaryClass(teacher.formClassId))
+  const hasPrimaryFormClass = getFormClassIds(teacher).some((id: string) => isPrimaryClass(id))
   const hasPrimarySelectedClass = teacher.selectedClassIds?.some((id: string) => isPrimaryClass(id))
   return (hasPrimarySubject || hasPrimaryFormClass || hasPrimarySelectedClass) ? 'Primary/Nursery' : 'Secondary'
 }
@@ -93,8 +104,9 @@ const getTeacherSecondaryLevel = (teacher: any) => {
 }
 
 const getTeacherRoleType = (teacher: any) => {
-  if (teacher.formClassId && teacher.selectedClassIds?.length > 0) return 'Dual Role'
-  if (teacher.formClassId) return 'Form Teacher'
+  const hasFormClasses = getFormClassIds(teacher).length > 0
+  if (hasFormClasses && teacher.selectedClassIds?.length > 0) return 'Dual Role'
+  if (hasFormClasses) return 'Form Teacher'
   return 'Subject Teacher'
 }
 
@@ -125,8 +137,8 @@ const fetchTeachers = async () => {
 }
 
 // Auto-assign subjects for Primary/Nursery classes
-watch(() => newTeacher.value.formClassId, (newId) => {
-  if (!newId || newTeacher.value.department !== 'Primary/Nursery') return
+watch(() => [...newTeacher.value.formClassIds], (newIds) => {
+  if (!newIds.length || newTeacher.value.department !== 'Primary/Nursery') return
   
   // ONLY assign Primary subjects to Primary teachers
   newTeacher.value.assignedSubjectIds = subjects.value
@@ -136,7 +148,7 @@ watch(() => newTeacher.value.formClassId, (newId) => {
 
 // Reset fields on department change
 watch(() => newTeacher.value.department, (newDept) => {
-  newTeacher.value.formClassId = ''
+  newTeacher.value.formClassIds = []
   newTeacher.value.selectedClassIds = []
   newTeacher.value.assignedSubjectIds = []
   if (newDept === 'Primary/Nursery') {
@@ -150,7 +162,7 @@ watch(() => newTeacher.value.department, (newDept) => {
 // Edit Modal Watchers
 watch(() => editingTeacher.value?.department, (newDept) => {
   if (!editingTeacher.value || !newDept) return
-  editingTeacher.value.formClassId = ''
+  editingTeacher.value.formClassIds = []
   editingTeacher.value.selectedClassIds = []
   editingTeacher.value.assignedSubjectIds = []
   if (newDept === 'Primary/Nursery') {
@@ -166,8 +178,8 @@ watch(() => editingTeacher.value?.secondaryLevel, () => {
   editingTeacher.value.assignedSubjectIds = []
 })
 
-watch(() => editingTeacher.value?.formClassId, (newId) => {
-  if (!editingTeacher.value || !newId || editingTeacher.value.department !== 'Primary/Nursery') return
+watch(() => [...(editingTeacher.value?.formClassIds || [])], (newIds) => {
+  if (!editingTeacher.value || !newIds.length || editingTeacher.value.department !== 'Primary/Nursery') return
   // ONLY assign Primary subjects to Primary teachers
   editingTeacher.value.assignedSubjectIds = subjects.value
     .filter(s => normalizeLevel(s.level) === 'Primary')
@@ -209,7 +221,7 @@ const handleAddTeacher = async () => {
     const { data } = await api.post('/api/admin/teachers', {
       displayName: newTeacher.value.displayName,
       email: trimmedEmail,
-      formClassId: newTeacher.value.formClassId || null,
+      formClassIds: newTeacher.value.formClassIds,
       subjectIds: newTeacher.value.assignedSubjectIds
     })
     const teacher = data.teacher
@@ -226,7 +238,7 @@ const handleAddTeacher = async () => {
       department: 'Primary/Nursery',
       roleType: 'Subject Teacher',
       secondaryLevel: 'Both',
-      formClassId: '', 
+      formClassIds: [], 
       selectedClassIds: [],
       assignedSubjectIds: [] 
     }
@@ -309,7 +321,7 @@ const openEditModal = (teacher: any) => {
     department: getTeacherDepartment(teacher), 
     roleType: getTeacherRoleType(teacher),
     secondaryLevel: getTeacherSecondaryLevel(teacher),
-    formClassId: teacher.formClassId || '',
+    formClassIds: [...getFormClassIds(teacher)],
     selectedClassIds: [...(teacher.selectedClassIds || [])],
     assignedSubjectIds: [...(teacher.assignedSubjectIds || [])]
   }
@@ -384,16 +396,17 @@ const handleUpdateTeacher = async () => {
   const updatedTeacherUsername = editingTeacher.value.username
   creating.value = true // Reuse creating spinner
   try {
-    // Atomic Update (Metadata + Form Class + Assignments)
-    // For Primary/Nursery Dual Role, restrict to formClassId if selected
-    const classIds = (editingTeacher.value.department === 'Primary/Nursery' && editingTeacher.value.formClassId)
-      ? [editingTeacher.value.formClassId]
-      : (editingTeacher.value.roleType === 'Form Teacher' ? [editingTeacher.value.formClassId] : [])
+    // Atomic Update (Metadata + Form Classes + Assignments)
+    // For Primary/Nursery Dual Role, restrict subject classes to the selected form classes
+    const formClassIds = editingTeacher.value.formClassIds || []
+    const classIds = (editingTeacher.value.department === 'Primary/Nursery' && formClassIds.length)
+      ? formClassIds
+      : (editingTeacher.value.roleType === 'Form Teacher' ? formClassIds : [])
 
     await api.put(`/api/admin/teachers/${editingTeacher.value.username}`, {
       displayName: editingTeacher.value.displayName,
       email: editingTeacher.value.email,
-      formClassId: editingTeacher.value.formClassId || '',
+      formClassIds,
       classIds,
       subjectIds: editingTeacher.value.assignedSubjectIds || []
     })
@@ -524,11 +537,11 @@ onMounted(fetchTeachers)
               </div>
               <div class="rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-4">
                 <p class="text-[8px] uppercase tracking-[0.25em] text-[#C9A84C]/50 font-bold">Role</p>
-                <p class="mt-1 text-sm font-black text-[#FAFAF7]">{{ teacher.formClassId ? 'Form Teacher' : 'Subject Teacher' }}</p>
+                <p class="mt-1 text-sm font-black text-[#FAFAF7]">{{ getFormClassIds(teacher).length ? 'Form Teacher' : 'Subject Teacher' }}</p>
               </div>
               <div class="rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-4">
-                <p class="text-[8px] uppercase tracking-[0.25em] text-[#C9A84C]/50 font-bold">Primary Class</p>
-                <p class="mt-1 text-sm font-black text-[#FAFAF7]">{{ teacher.formClassId ? classes.find(c => c.id === teacher.formClassId)?.name || 'Assigned' : 'Not Assigned' }}</p>
+                <p class="text-[8px] uppercase tracking-[0.25em] text-[#C9A84C]/50 font-bold">Form Classes</p>
+                <p class="mt-1 text-sm font-black text-[#FAFAF7]">{{ getTeacherFormClassNames(teacher).join(', ') || 'Not Assigned' }}</p>
               </div>
               <div v-if="teacher.department !== 'Primary/Nursery'" class="rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-4 col-span-full">
                 <p class="text-[8px] uppercase tracking-[0.25em] text-[#C9A84C]/50 font-bold">Secondary Subjects</p>
@@ -610,11 +623,16 @@ onMounted(fetchTeachers)
 
             <!-- Class Assignment - Always shown for Primary/Nursery, conditional for Secondary -->
             <div v-if="newTeacher.department === 'Primary/Nursery' || (newTeacher.department === 'Secondary' && (newTeacher.roleType === 'Form Teacher' || newTeacher.roleType === 'Dual Role'))" class="space-y-3 animate-slide-up">
-              <label class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-4">Primary Class Governance</label>
-              <select v-model="newTeacher.formClassId" class="w-full px-8 py-5 bg-slate-900/60 text-white border border-slate-700/70 rounded-[1.5rem] text-xs font-black uppercase tracking-[0.2em] focus:bg-slate-950 focus:border-nebula-500/30 outline-none transition-all cursor-pointer">
-                <option value="">Select Governing Class...</option>
-                <option v-for="cls in filteredClasses" :key="cls.id" :value="cls.id">{{ cls.name }}</option>
-              </select>
+              <label class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-4">Form Class Governance</label>
+              <p class="text-[10px] text-slate-500 ml-4">Select one or more classes this teacher will oversee as form teacher.</p>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-64 overflow-y-auto p-6 bg-slate-900/30 rounded-[2.5rem] border border-slate-700/70 scrollbar-premium">
+                <label v-for="cls in filteredClasses" :key="cls.id" class="relative flex items-center gap-3 p-4 rounded-2xl cursor-pointer transition-all" :class="[newTeacher.formClassIds.includes(cls.id) ? 'bg-nebula-500 text-white shadow-xl shadow-nebula-500/20' : 'bg-slate-900/60 text-slate-200 hover:bg-slate-800/80 border border-slate-700/60']">
+                  <input type="checkbox" :value="cls.id" v-model="newTeacher.formClassIds" class="hidden" />
+                  <span class="text-[10px] font-black uppercase tracking-widest leading-tight">{{ cls.name }}</span>
+                  <div v-if="newTeacher.formClassIds.includes(cls.id)" class="absolute top-2 right-2 h-2 w-2 bg-white rounded-full"></div>
+                </label>
+                <p v-if="filteredClasses.length === 0" class="col-span-full text-xs text-slate-400">No classes available for this department.</p>
+              </div>
             </div>
 
             <!-- Role Selection (for Secondary) -->
@@ -756,11 +774,16 @@ onMounted(fetchTeachers)
 
               <!-- Class Assignment - Always shown for Primary/Nursery, conditional for Secondary -->
               <div v-if="editingTeacher.department === 'Primary/Nursery' || (editingTeacher.department === 'Secondary' && (editingTeacher.roleType === 'Form Teacher' || editingTeacher.roleType === 'Dual Role'))" class="space-y-3 animate-slide-up">
-                <label class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-4">{{ editingTeacher.department === 'Secondary' ? 'Form Class Governance' : 'Primary Class Governance' }}</label>
-                <select v-model="editingTeacher.formClassId" class="w-full px-8 py-5 bg-slate-900/60 text-white border border-slate-700/60 rounded-[1.5rem] text-xs font-black uppercase tracking-[0.2em] focus:bg-slate-950 focus:border-nebula-500/30 outline-none transition-all cursor-pointer">
-                  <option value="">Select Governing Class...</option>
-                  <option v-for="cls in filteredEditClasses" :key="cls.id" :value="cls.id">{{ cls.name }}</option>
-                </select>
+                <label class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-4">Form Class Governance</label>
+                <p class="text-[10px] text-slate-500 ml-4">Select one or more classes this teacher will oversee as form teacher.</p>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-56 overflow-y-auto p-6 bg-slate-900/30 rounded-[2.5rem] border border-slate-700/60 scrollbar-premium">
+                  <label v-for="cls in filteredEditClasses" :key="cls.id" class="relative flex items-center gap-3 p-4 rounded-2xl cursor-pointer transition-all" :class="[editingTeacher.formClassIds.includes(cls.id) ? 'bg-nebula-500 text-white shadow-xl shadow-nebula-500/20' : 'bg-slate-900/60 text-slate-200 hover:bg-slate-800/80 border border-slate-700/60']">
+                    <input type="checkbox" :value="cls.id" v-model="editingTeacher.formClassIds" class="hidden" />
+                    <span class="text-[10px] font-black uppercase tracking-widest leading-tight">{{ cls.name }}</span>
+                    <div v-if="editingTeacher.formClassIds.includes(cls.id)" class="absolute top-2 right-2 h-2 w-2 bg-white rounded-full"></div>
+                  </label>
+                  <p v-if="filteredEditClasses.length === 0" class="col-span-full text-xs text-slate-400">No classes available for this department.</p>
+                </div>
               </div>
 
               <!-- Automated Subject Assignment -->

@@ -32,6 +32,10 @@ const roleDescription = computed(() => {
   return 'Faculty Portal'
 })
 
+const totalFormStudents = computed(() =>
+  formClasses.value.reduce((acc, c) => acc + (c.studentIds?.length || 0), 0)
+)
+
 const fetchData = async () => {
   loading.value = true
   try {
@@ -101,7 +105,7 @@ onMounted(fetchData)
 
         <div class="flex flex-wrap items-center gap-2">
           <span v-if="formClasses.length > 0" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-sky-100 text-sky-900 border border-sky-300 shadow-xs">
-            Form Teacher ({{ formClasses.length }})
+            Form Teacher · {{ formClasses.length }} {{ formClasses.length === 1 ? 'Class' : 'Classes' }}
           </span>
           <span v-if="assignments.length > 0" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300 shadow-xs">
             {{ assignments.length }} Subjects Assigned
@@ -236,8 +240,12 @@ onMounted(fetchData)
               </div>
               <h3 class="text-sm font-black text-[#0C4A6E]">Form Classes</h3>
             </div>
-            <span class="text-xs font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">{{ formClasses.length }}</span>
+            <span class="text-xs font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">{{ formClasses.length }} {{ formClasses.length === 1 ? 'Class' : 'Classes' }}</span>
           </div>
+
+          <p v-if="formClasses.length > 1" class="text-[11px] font-bold text-slate-600 bg-amber-50/70 border border-amber-200 rounded-xl px-3 py-2">
+            You are form teacher for <strong>{{ formClasses.length }} classes</strong> with <strong>{{ totalFormStudents }} learners</strong> in your pastoral care.
+          </p>
 
           <div class="space-y-2">
             <div 

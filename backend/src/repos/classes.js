@@ -58,3 +58,18 @@ export async function revokeFormTeacherStatus(username) {
 
   return SafeDatabase.batchWrite(operations);
 }
+
+export async function assignFormClasses(username, classIds) {
+  const normalized = String(username).toLowerCase().trim();
+  const ids = [...new Set((classIds || []).map(id => String(id).trim()).filter(Boolean))];
+  if (ids.length === 0) return { success: true };
+
+  const operations = ids.map(docId => ({
+    type: "update",
+    collectionName: "classes",
+    docId,
+    data: { formTeacherUsername: normalized }
+  }));
+
+  return SafeDatabase.batchWrite(operations);
+}

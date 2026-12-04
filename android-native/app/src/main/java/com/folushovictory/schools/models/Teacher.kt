@@ -6,7 +6,8 @@ data class Teacher(
     val email: String? = null,
     val assignedSubjectIds: List<String>? = null,
     val selectedClassIds: List<String>? = null,
-    val formClassId: String? = null
+    val formClassId: String? = null,
+    val formClassIds: List<String>? = null
 )
 
 data class TeachersResponse(
