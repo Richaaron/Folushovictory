@@ -94,6 +94,7 @@ const subjects = [
   // SENIOR SECONDARY - Science Track
   { name: "Chemistry", level: "SSS", track: "Science" },
   { name: "Physics", level: "SSS", track: "Science" },
+  { name: "Agricultural Science", level: "SSS", track: "Science" },
 
   // SENIOR SECONDARY - Art Track
   { name: "Government", level: "SSS", track: "Art" },
