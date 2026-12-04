@@ -112,11 +112,6 @@ const isSSS = computed(() => {
   return classText.toUpperCase().includes('SSS') || classText.toUpperCase().includes('SS ') || classText.toUpperCase().includes('SENIOR')
 })
 
-const isNursery = computed(() => {
-  const classText = `${broadsheet.value?.class?.level || ''} ${broadsheet.value?.class?.name || ''}`
-  return classText.toUpperCase().includes('NURSERY') || classText.toUpperCase().includes('PRE-NUR')
-})
-
 const escapeExcelCell = (value: any) => {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -408,13 +403,16 @@ watch([selectedClassId, selectedSession, selectedTerm], () => {
           </div>
         </div>
 
-        <!-- 1. DESKTOP BROADSHEET TABLE -->
-        <div class="hidden overflow-x-auto lg:block print:block">
-          <table class="w-full border-collapse print:table text-xs">
+        <!-- Broadsheet matrix: student rows with horizontally-scrollable subject columns. -->
+        <p class="px-4 py-2 text-[11px] font-semibold text-slate-600 sm:hidden">
+          Swipe sideways to view all subjects and scores.
+        </p>
+        <div class="broadsheet-scroll w-full max-w-full overflow-x-auto print:overflow-visible">
+          <table class="broadsheet-table w-full min-w-max border-collapse print:table text-[10px] sm:text-xs">
             <thead>
               <!-- Top Row: Subject Names Header -->
               <tr class="bg-sky-900 text-white">
-                <th rowspan="2" class="px-4 py-4 border-b-2 border-r border-sky-800 text-[10px] font-black uppercase tracking-wider min-w-[200px] text-left">
+                <th rowspan="2" class="sticky left-0 z-20 min-w-[180px] bg-sky-900 px-3 py-3 sm:min-w-[220px] sm:px-4 sm:py-4 border-b-2 border-r border-sky-800 text-[10px] font-black uppercase tracking-wider text-left">
                   Student Profile
                 </th>
                 <th 
@@ -455,8 +453,8 @@ watch([selectedClassId, selectedSession, selectedTerm], () => {
                 class="hover:bg-sky-50/50 transition-colors bg-white"
               >
                 <!-- Student Profile Cell -->
-                <td class="px-4 py-3.5 border-r border-slate-200 bg-white">
-                  <div class="flex items-center gap-2.5">
+                <td class="sticky left-0 z-10 min-w-[180px] border-r border-slate-200 bg-white px-2 py-3 sm:min-w-[220px] sm:px-4 sm:py-3.5">
+                  <div class="flex items-center gap-2">
                     <span class="text-xs font-black text-amber-700 w-5 text-center">
                       #{{ student.position || '-' }}
                     </span>
@@ -466,7 +464,7 @@ watch([selectedClassId, selectedSession, selectedTerm], () => {
                         params: { studentId: student.studentId },
                         query: { session: selectedSession, term: selectedTerm }
                       })"
-                      class="cursor-pointer group/name"
+                      class="min-w-0 cursor-pointer group/name"
                     >
                       <p class="text-xs font-black text-[#0C4A6E] uppercase truncate max-w-[150px] group-hover/name:text-amber-600 transition-colors">
                         {{ student.lastName }} {{ student.firstName }}
@@ -532,93 +530,6 @@ watch([selectedClassId, selectedSession, selectedTerm], () => {
           </table>
         </div>
 
-        <!-- 2. MOBILE BROADSHEET CARDS (Native for smartphone users) -->
-        <div class="space-y-4 p-3 sm:p-5 lg:hidden print:hidden">
-          <article
-            v-for="student in broadsheet.students"
-            :key="student.studentId"
-            class="rounded-2xl border-2 border-[#BAE6FD] bg-white p-4 shadow-sm space-y-3.5"
-          >
-            <!-- Card Header -->
-            <div class="flex items-start justify-between gap-3 border-b-2 border-sky-100 pb-3">
-              <button
-                type="button"
-                class="min-w-0 text-left"
-                :aria-label="`Open report for ${student.lastName} ${student.firstName}`"
-                @click="$router.push({
-                  name: 'student-report',
-                  params: { studentId: student.studentId },
-                  query: { session: selectedSession, term: selectedTerm }
-                })"
-              >
-                <span class="block truncate text-sm font-black uppercase text-[#0C4A6E] hover:text-amber-600 transition-colors">
-                  {{ student.lastName }} {{ student.firstName }}
-                </span>
-                <span class="mt-0.5 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  {{ student.studentId }}
-                </span>
-              </button>
-              
-              <span class="shrink-0 rounded-xl bg-amber-100 border border-amber-300 px-3 py-1 text-xs font-black text-amber-900 shadow-xs">
-                #{{ student.position || '-' }} in Class
-              </span>
-            </div>
-
-            <!-- Student Summary Stats Row -->
-            <div class="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
-              <div class="rounded-xl bg-sky-50 border border-sky-200 p-2.5">
-                <span class="block text-[9px] font-black uppercase tracking-wider text-slate-600">Total Marks</span>
-                <strong class="mt-0.5 block text-base font-black text-slate-900">{{ student.total }}</strong>
-              </div>
-              <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5">
-                <span class="block text-[9px] font-black uppercase tracking-wider text-slate-600">Average</span>
-                <strong class="mt-0.5 block text-base font-black text-amber-700">{{ student.average }}%</strong>
-              </div>
-              <div class="rounded-xl bg-sky-50 border border-sky-200 p-2.5">
-                <span class="block text-[9px] font-black uppercase tracking-wider text-slate-600">Position</span>
-                <strong class="mt-0.5 block text-base font-black text-[#0C4A6E]">#{{ student.position || '-' }}</strong>
-              </div>
-              <div class="rounded-xl border p-2.5" :class="student.average >= 40 ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'">
-                <span class="block text-[9px] font-black uppercase tracking-wider text-slate-600">Terminal Result</span>
-                <strong class="mt-0.5 block text-xs font-black uppercase" :class="student.average >= 40 ? 'text-emerald-800' : 'text-red-800'">
-                  {{ student.average >= 40 ? 'PASS' : 'FAIL' }}
-                </strong>
-              </div>
-            </div>
-
-            <!-- Subject Breakdown Items -->
-            <div class="space-y-2 pt-1">
-              <p class="text-[10px] font-black uppercase tracking-wider text-slate-500 ml-1">Subject Performance Details</p>
-              
-              <div
-                v-for="subject in broadsheet.subjects"
-                :key="subject.id"
-                class="rounded-xl border border-sky-200 bg-sky-50/40 p-3 hover:bg-sky-50 transition-colors"
-              >
-                <div class="mb-2 flex items-center justify-between gap-2">
-                  <span class="text-xs font-black text-[#0C4A6E]">{{ subject.name }}</span>
-                  <span class="shrink-0 text-xs font-black px-2.5 py-0.5 rounded-lg border"
-                    :class="student.scores?.[subject.id] ? 'bg-sky-100 text-[#0C4A6E] border-sky-300' : 'bg-slate-100 text-slate-500 border-slate-200'"
-                  >
-                    {{ student.scores?.[subject.id]?.total ?? '-' }}/{{ student.scores?.[subject.id]?.maxScore || subject.maxScore || 100 }}
-                  </span>
-                </div>
-
-                <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] font-bold text-slate-700 sm:grid-cols-4">
-                  <span v-if="!isNursery">1st CA: <strong class="text-slate-900 font-black">{{ student.scores?.[subject.id]?.ca1 ?? '-' }}</strong></span>
-                  <span v-if="!isNursery">2nd CA: <strong class="text-slate-900 font-black">{{ student.scores?.[subject.id]?.ca2 ?? '-' }}</strong></span>
-                  <span>Exam: <strong class="text-slate-900 font-black">{{ student.scores?.[subject.id]?.exam ?? '-' }}</strong></span>
-                  <span>
-                    {{ isSSS ? 'Grade' : 'Position' }}: 
-                    <strong class="font-black" :class="isSSS && student.scores?.[subject.id]?.grade === 'F' ? 'text-red-700' : 'text-emerald-800'">
-                      {{ isSSS ? (student.scores?.[subject.id]?.grade || '-') : (student.scores?.[subject.id]?.subjectPosition || '-') }}
-                    </strong>
-                  </span>
-                </div>
-              </div>
-            </div>
-          </article>
-        </div>
       </div>
 
       <!-- Empty Select Prompt -->
@@ -660,8 +571,16 @@ watch([selectedClassId, selectedSession, selectedTerm], () => {
 }
 
 /* Custom scrollbar for broadsheet table */
-.overflow-x-auto::-webkit-scrollbar { height: 8px; }
-.overflow-x-auto::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
-.overflow-x-auto::-webkit-scrollbar-thumb { background: #bae6fd; border-radius: 4px; }
-.overflow-x-auto::-webkit-scrollbar-thumb:hover { background: #7dd3fc; }
+.broadsheet-scroll { overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.broadsheet-table { display: table !important; width: max-content !important; min-width: 100%; table-layout: auto; }
+.broadsheet-table th, .broadsheet-table td { white-space: nowrap; }
+.broadsheet-table .group\/name { max-width: 180px; }
+.broadsheet-scroll::-webkit-scrollbar { height: 8px; }
+.broadsheet-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+.broadsheet-scroll::-webkit-scrollbar-thumb { background: #bae6fd; border-radius: 4px; }
+.broadsheet-scroll::-webkit-scrollbar-thumb:hover { background: #7dd3fc; }
+
+@media print {
+  .broadsheet-table { width: 100% !important; }
+}
 </style>
