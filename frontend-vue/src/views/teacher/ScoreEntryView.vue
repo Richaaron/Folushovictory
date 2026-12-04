@@ -280,8 +280,8 @@ const fetchStudents = async () => {
       })
     } else {
       detectedSubjectCategory.value = 'General Core'
-      const isCRS = subjNameUpper.includes('CHRISTIAN') || subjNameUpper === 'CRS' || subjNameUpper === 'CRK'
-      const isIRS = subjNameUpper.includes('ISLAMIC') || subjNameUpper === 'IRS' || subjNameUpper === 'IRK'
+      const isCRS = subjNameUpper.includes('CHRISTIAN') || /(^|\s)(CRS|CRK)(\s|$)/.test(subjNameUpper)
+      const isIRS = subjNameUpper.includes('ISLAMIC') || /(^|\s)(IRS|IRK)(\s|$)/.test(subjNameUpper)
       if (isCRS || isIRS) {
         detectedSubjectCategory.value = 'Elective'
         filteredStudents = filteredStudents.filter((student: any) => {

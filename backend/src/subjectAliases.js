@@ -16,13 +16,26 @@ function cleanSubjectName(name) {
     .toUpperCase();
 }
 
+const RELIGIOUS_SHORT_PATTERN = /^(CRS|CRK|IRS|IRK)(\s+(JSS|SSS))?$/;
+const RELIGIOUS_LONG_PATTERN = /^RELIGIOUS(\s+STUDIES)?\s+(CRS|CRK|IRS|IRK)(\s+(JSS|SSS))?$/;
+
 export function isReligiousStudiesAlias(name) {
   const cleaned = cleanSubjectName(name);
-  return /^(CRS|IRS)(\s+(JSS|SSS))?$/.test(cleaned);
+  if (!cleaned || cleaned === "RELIGIOUS STUDIES") return false;
+  return RELIGIOUS_SHORT_PATTERN.test(cleaned) || RELIGIOUS_LONG_PATTERN.test(cleaned);
 }
 
+// True for any religious-studies subject: the canonical name plus every CRS/IRS
+// variant (e.g. "CRS", "IRS SSS", "Religious Studies CRS JSS").
+export function isReligiousStudiesName(name) {
+  const cleaned = cleanSubjectName(name);
+  return cleaned === "RELIGIOUS STUDIES" || isReligiousStudiesAlias(cleaned);
+}
+
+// Subjects keep their own distinct name so CRS and IRS stay separate records.
+// They only collapse into one broadsheet column via mergeCanonicalSubjects().
 export function canonicalSubjectName(name) {
-  return isReligiousStudiesAlias(name) ? RELIGIOUS_STUDIES_NAME : String(name || "").trim();
+  return String(name || "").trim();
 }
 
 export function canonicalizeSubject(subject) {
@@ -43,7 +56,7 @@ export function canonicalizeSubjectPayload(data) {
     name,
     maxScore,
     assessmentType: "NUMERIC", // All subjects are now numeric
-    track: name === RELIGIOUS_STUDIES_NAME && normalizeLevel(data?.level) === "SSS"
+    track: isReligiousStudiesName(name) && normalizeLevel(data?.level) === "SSS"
       ? (data?.track || "General")
       : data?.track
   };
@@ -55,11 +68,12 @@ export function mergeCanonicalSubjects(subjects) {
   for (const subject of subjects || []) {
     if (!subject) continue;
     const normalized = canonicalizeSubject(subject);
-    const key = [
-      normalizeLevel(normalized.level),
-      normalized.track || "",
-      cleanSubjectName(normalized.name)
-    ].join("|");
+    const level = normalizeLevel(normalized.level);
+    const religious = isReligiousStudiesName(normalized.originalName || normalized.name);
+    // Religious studies variants (CRS/IRS, per level) share one broadsheet column.
+    const key = religious
+      ? [level, level === "SSS" ? (normalized.track || "General") : "", RELIGIOUS_STUDIES_NAME].join("|")
+      : [level, normalized.track || "", cleanSubjectName(normalized.name)].join("|");
 
     const existing = grouped.get(key);
     const aliasIds = [
@@ -78,7 +92,7 @@ export function mergeCanonicalSubjects(subjects) {
 
     grouped.set(key, {
       ...preferred,
-      name: normalized.name,
+      name: religious ? RELIGIOUS_STUDIES_NAME : normalized.name,
       originalName: preferred.originalName || preferred.name,
       aliasIds
     });

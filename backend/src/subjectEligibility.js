@@ -1,4 +1,4 @@
-import { normalizeLevel } from "./subjectAliases.js";
+import { isReligiousStudiesName, normalizeLevel } from "./subjectAliases.js";
 
 function subjectNames(subject) {
   return [subject?.name, subject?.originalName]
@@ -102,9 +102,11 @@ export function isStudentEligibleForSubject(student, subject, cls) {
 
   // If not Senior Secondary (SSS), handle Religious Studies or return true
   if (level !== 'SSS') {
-    const isCRS = isCrkSubject(subject) || isSubjectNamed(subject, 'CRS') || String(subject?.name || '').toUpperCase().includes('CHRISTIAN');
-    const isIRS = isSubjectNamed(subject, 'IRS') || String(subject?.name || '').toUpperCase().includes('ISLAMIC');
-    if (isCRS || isIRS) {
+    const isReligious =
+      isReligiousStudiesName(subject?.name) ||
+      isReligiousStudiesName(subject?.originalName) ||
+      isCrkSubject(subject);
+    if (isReligious) {
       if (selectedIds.length > 0) {
         return subjectIds.some(id => selectedIds.includes(id));
       }
