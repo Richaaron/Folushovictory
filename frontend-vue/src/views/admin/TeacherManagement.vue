@@ -459,10 +459,10 @@ onMounted(fetchTeachers)
 </script>
 
 <template>
-  <div class="space-y-6 sm:space-y-8 fade-in relative">
+  <div class="w-full min-w-0 max-w-full space-y-4 overflow-x-clip fade-in relative sm:space-y-8">
     <span class="floating-math" aria-hidden="true">∑</span>
     <!-- Header -->
-    <section class="parchment-card p-6 lg:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+    <section class="parchment-card min-w-0 p-4 sm:p-6 lg:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
       <div>
         <div class="flex items-center gap-3 mb-4">
           <div class="h-1 w-10 bg-[#C9A84C] rounded-full"></div>
@@ -482,7 +482,7 @@ onMounted(fetchTeachers)
     </section>
 
     <!-- Filters & Search -->
-    <div class="parchment-card p-4 sm:p-6 flex flex-col gap-4">
+    <div class="parchment-card min-w-0 p-3 sm:p-6 flex flex-col gap-4">
       <div class="relative flex-grow">
         <Search class="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 w-4 sm:w-5 h-4 sm:h-5 text-[#C9A84C]/50 flex-shrink-0" />
         <input 
@@ -495,19 +495,19 @@ onMounted(fetchTeachers)
     </div>
 
     <!-- Teachers Directory -->
-    <section class="parchment-card p-4 sm:p-6">
-      <div class="p-4 sm:p-6 border-b border-[#C9A84C]/10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <section class="parchment-card min-w-0 overflow-hidden p-2 sm:p-6">
+      <div class="min-w-0 p-2 sm:p-6 border-b border-[#C9A84C]/10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p class="text-[9px] uppercase tracking-[0.3em] text-[#C9A84C]/50 font-bold">Faculty Directory</p>
           <h2 class="academic-heading text-xl text-[#FAFAF7] mt-1">Active teachers overview</h2>
           <p class="mt-2 text-xs text-[#F5F0E8]/50 max-w-2xl">Manage teacher profiles, resend credentials, and keep staffing aligned.</p>
         </div>
-        <div class="flex gap-3">
-          <div class="rounded-xl bg-[#1B2A4A]/80 border border-[#C9A84C]/15 p-4 text-center min-w-[90px]">
+        <div class="grid grid-cols-2 gap-2 sm:flex sm:gap-3">
+          <div class="rounded-xl bg-[#1B2A4A]/80 border border-[#C9A84C]/15 p-2.5 sm:p-4 text-center min-w-0 sm:min-w-[90px]">
             <p class="text-[8px] uppercase tracking-[0.25em] text-[#C9A84C]/50 font-bold">Total</p>
             <p class="academic-heading text-xl text-[#FAFAF7] mt-1">{{ teachers.length }}</p>
           </div>
-          <div class="rounded-xl bg-[#1B2A4A]/80 border border-[#C9A84C]/15 p-4 text-center min-w-[90px]">
+          <div class="rounded-xl bg-[#1B2A4A]/80 border border-[#C9A84C]/15 p-2.5 sm:p-4 text-center min-w-0 sm:min-w-[90px]">
             <p class="text-[8px] uppercase tracking-[0.25em] text-[#C9A84C]/50 font-bold">Visible</p>
             <p class="academic-heading text-xl text-[#FAFAF7] mt-1">{{ filteredTeachers.length }}</p>
           </div>
@@ -518,7 +518,7 @@ onMounted(fetchTeachers)
         <Loader2 class="w-14 h-14 text-nebula-500 animate-spin" />
       </div>
 
-      <div v-else class="p-4 sm:p-6">
+      <div v-else class="min-w-0 p-2 sm:p-6">
         <div v-if="filteredTeachers.length === 0" class="p-8 sm:p-12 text-center rounded-[2rem] bg-slate-900/70 border border-slate-700/70">
           <div class="mx-auto mb-6 h-16 sm:h-20 w-16 sm:w-20 rounded-3xl border border-slate-700/70 bg-slate-950/80 flex items-center justify-center text-slate-400">
             <Search class="w-6 sm:w-8 h-6 sm:h-8" aria-hidden="true" />
@@ -527,22 +527,22 @@ onMounted(fetchTeachers)
           <p class="mt-3 text-sm text-slate-500">Adjust your filter or enroll a new staff member to populate the directory.</p>
         </div>
 
-        <div v-else class="grid gap-3">
-          <article v-for="teacher in filteredTeachers" :key="teacher.username" :data-teacher="teacher.username" class="rounded-xl border border-[#C9A84C]/12 bg-[#1B2A4A]/40 p-5 sm:p-6 transition-all hover:border-[#C9A84C]/25 hover:bg-[#1B2A4A]/60">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div v-else class="grid min-w-0 gap-3">
+          <article v-for="teacher in filteredTeachers" :key="teacher.username" :data-teacher="teacher.username" class="min-w-0 max-w-full overflow-hidden rounded-xl border border-[#C9A84C]/12 bg-[#1B2A4A]/40 p-3 sm:p-6 transition-all hover:border-[#C9A84C]/25 hover:bg-[#1B2A4A]/60">
+            <div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div class="flex items-center gap-4 min-w-0">
-                <div class="h-14 w-14 rounded-xl bg-[#1B2A4A]/80 border border-[#C9A84C]/20 flex items-center justify-center text-xl font-black text-[#C9A84C]">
+                <div class="h-11 w-11 sm:h-14 sm:w-14 shrink-0 rounded-xl bg-[#1B2A4A]/80 border border-[#C9A84C]/20 flex items-center justify-center text-lg sm:text-xl font-black text-[#C9A84C]">
                   {{ teacher.displayName.charAt(0) }}
                 </div>
-                <div class="min-w-0">
-                  <p class="truncate text-base sm:text-lg font-black text-[#FAFAF7]">{{ teacher.displayName }}</p>
-                  <div class="mt-2 flex flex-wrap gap-2 text-[9px] uppercase tracking-[0.25em] text-[#F5F0E8]/40">
-                    <span class="truncate">@{{ teacher.username }}</span>
-                    <span class="truncate">{{ teacher.email || 'No Email' }}</span>
+                <div class="min-w-0 flex-1">
+                  <p class="break-words text-sm sm:text-lg font-black text-[#FAFAF7]">{{ teacher.displayName }}</p>
+                  <div class="mt-1.5 flex min-w-0 flex-col gap-1 text-[10px] sm:text-[9px] uppercase tracking-normal sm:tracking-[0.18em] text-[#F5F0E8]/40">
+                    <span class="min-w-0 break-all">@{{ teacher.username }}</span>
+                    <span class="min-w-0 break-all">{{ teacher.email || 'No Email' }}</span>
                   </div>
                 </div>
               </div>
-              <div class="flex flex-wrap items-center justify-end gap-2">
+              <div class="flex flex-wrap items-center justify-start gap-2 sm:justify-end">
                 <button v-if="teacher.email" @click="handleResendCredentials(teacher)" class="p-2.5 rounded-xl bg-[#1B2A4A]/80 border border-[#C9A84C]/12 text-[#F5F0E8]/50 hover:text-[#7A9E7E] hover:border-[#7A9E7E]/30 transition-all min-h-[36px] min-w-[36px] flex items-center justify-center">
                   <Mail class="w-4 h-4" />
                 </button>
@@ -554,20 +554,20 @@ onMounted(fetchTeachers)
                 </button>
               </div>
             </div>
-            <div class="mt-5 grid gap-3 sm:grid-cols-3">
-              <div class="rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-4">
+            <div class="mt-3 grid min-w-0 gap-2 sm:mt-5 sm:gap-3 sm:grid-cols-3">
+              <div class="min-w-0 rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-3 sm:p-4">
                 <p class="text-[8px] uppercase tracking-[0.25em] text-[#C9A84C]/50 font-bold">Department</p>
                 <p class="mt-1 text-sm font-black text-[#FAFAF7]">{{ teacher.department || 'Secondary' }}</p>
               </div>
-              <div class="rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-4">
+              <div class="min-w-0 rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-3 sm:p-4">
                 <p class="text-[8px] uppercase tracking-[0.25em] text-[#C9A84C]/50 font-bold">Role</p>
                 <p class="mt-1 text-sm font-black text-[#FAFAF7]">{{ getFormClassIds(teacher).length ? 'Form Teacher' : 'Subject Teacher' }}</p>
               </div>
-              <div class="rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-4">
+              <div class="min-w-0 rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-3 sm:p-4">
                 <p class="text-[8px] uppercase tracking-[0.25em] text-[#C9A84C]/50 font-bold">Form Classes</p>
                 <p class="mt-1 text-sm font-black text-[#FAFAF7]">{{ getTeacherFormClassNames(teacher).join(', ') || 'Not Assigned' }}</p>
               </div>
-              <div v-if="teacher.department !== 'Primary/Nursery'" class="rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-4 col-span-full">
+              <div v-if="teacher.department !== 'Primary/Nursery'" class="min-w-0 overflow-hidden rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-3 sm:p-4 col-span-full">
                 <p class="text-[8px] uppercase tracking-[0.25em] text-[#C9A84C]/50 font-bold">Secondary Subjects</p>
                 <div class="mt-3 flex flex-wrap gap-2">
                   <span v-for="subject in getSecondarySubjectNames(teacher)" :key="subject" class="rounded-full bg-[#C9A84C]/10 border border-[#C9A84C]/20 px-3 py-1 text-xs font-bold text-[#C9A84C]/80">
