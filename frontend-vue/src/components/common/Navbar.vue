@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Menu, X, LogOut } from 'lucide-vue-next'
+import { Menu, X, LogOut, Sun, Moon } from 'lucide-vue-next'
+import { useTheme } from '../../composables/useTheme'
+
+const { isDark, toggleTheme } = useTheme()
 
 interface NavbarProps {
   portal: 'Admin' | 'Teacher' | 'Parent' | 'Student';
@@ -67,6 +70,17 @@ watch(() => router.currentRoute.value.path, () => {
 
       <!-- User Profile & Action Controls -->
       <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Dark / Light Mode Toggle -->
+        <button
+          @click="toggleTheme"
+          class="h-10 w-10 rounded-xl border border-slate-300 bg-white text-[#0F172A] flex items-center justify-center hover:bg-sky-50 transition-colors shadow-sm shrink-0"
+          :title="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
+          :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
+        >
+          <Sun v-if="isDark" class="w-5 h-5" />
+          <Moon v-else class="w-5 h-5" />
+        </button>
+
         <div v-if="username" class="hidden md:flex items-center gap-3 pl-3 border-l-2 border-[#BAE6FD]">
           <div class="text-right">
             <p class="text-xs font-black text-[#0F172A] leading-tight truncate max-w-[150px]">{{ username }}</p>

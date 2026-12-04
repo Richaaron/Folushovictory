@@ -248,6 +248,9 @@ const handleDelete = async (id: string) => {
 const openEditModal = (student: any) => {
   editingStudent.value = { 
     ...student,
+    // Preserve the student's existing arm (stream) and subjects so the admin
+    // only needs to add or remove subjects, not re-select everything.
+    stream: student.stream || '',
     subjectIds: Array.isArray(student.subjectIds) ? [...student.subjectIds] : []
   }
   showEditModal.value = true
@@ -651,6 +654,7 @@ onUnmounted(() => {
                 <option value="Art">Art</option>
                 <option value="Commercial">Commercial</option>
               </select>
+              <p class="text-[11px] font-semibold text-slate-500 ml-1">The student's saved arm is shown above. General core and the arm's subjects are applied automatically — just add or remove subjects below.</p>
             </div>
 
             <div class="space-y-1.5">

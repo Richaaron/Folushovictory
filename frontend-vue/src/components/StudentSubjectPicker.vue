@@ -27,32 +27,38 @@ const detectedLevel = computed(() => {
   return normalizeLevel(props.classLevel)
 })
 
+// A subject is "selected" when any of its ids (canonical id + aliases) is in the model.
+const matchesValue = (subject: any, value: string) => {
+  return subject?.id === value || (subject?.aliasIds || []).includes(value)
+}
+
+const isSelected = (subject: any) => props.modelValue.some(id => matchesValue(subject, id))
+
 const filteredSubjects = computed(() => {
   let list = props.subjects
   // Filter by class level if provided
   if (detectedLevel.value) {
-    list = list.filter(s => normalizeLevel(s.level) === detectedLevel.value)
+    list = list.filter(s => normalizeLevel(s.level) === detectedLevel.value || isSelected(s))
   }
-  // Filter by search query
+  // Filter by search query (but never hide the subjects that are already selected)
   const q = search.value.trim().toLowerCase()
   if (q) {
-    list = list.filter(s => String(s.name || '').toLowerCase().includes(q))
+    list = list.filter(s => String(s.name || '').toLowerCase().includes(q) || isSelected(s))
   }
   return list
 })
 
-const toggle = (subjectId: string) => {
-  const current = [...props.modelValue]
-  const idx = current.indexOf(subjectId)
-  if (idx === -1) {
-    current.push(subjectId)
-  } else {
-    current.splice(idx, 1)
+const toggle = (subject: any) => {
+  const ids = [subject?.id, ...(subject?.aliasIds || [])].filter(Boolean)
+  const currentlySelected = props.modelValue.some(id => ids.includes(id))
+  let current = [...props.modelValue]
+  if (currentlySelected) {
+    current = current.filter(id => !ids.includes(id))
+  } else if (subject?.id) {
+    current.push(subject.id)
   }
   emit('update:modelValue', current)
 }
-
-const isSelected = (subjectId: string) => props.modelValue.includes(subjectId)
 
 const levelColor = (level: string) => {
   const normalized = normalizeLevel(level)
@@ -123,10 +129,10 @@ const deselectAll = () => {
         v-for="subject in filteredSubjects"
         :key="subject.id"
         type="button"
-        @click="toggle(subject.id)"
+        @click="toggle(subject)"
         :class="[
           'flex items-center gap-2.5 p-2.5 rounded-xl border-2 text-left transition-all duration-150',
-          isSelected(subject.id)
+          isSelected(subject)
             ? 'bg-sky-100/90 border-sky-500 text-sky-950 font-black shadow-2xs'
             : 'bg-white border-slate-200 text-slate-800 hover:border-sky-300'
         ]"
@@ -134,11 +140,11 @@ const deselectAll = () => {
         <!-- Checkbox indicator -->
         <div :class="[
           'h-5 w-5 rounded-md flex-shrink-0 flex items-center justify-center border-2 transition-all',
-          isSelected(subject.id)
+          isSelected(subject)
             ? 'bg-sky-700 border-sky-700 text-white'
             : 'border-slate-300 bg-white'
         ]">
-          <Check v-if="isSelected(subject.id)" class="w-3.5 h-3.5 text-white stroke-[3]" />
+          <Check v-if="isSelected(subject)" class="w-3.5 h-3.5 text-white stroke-[3]" />
         </div>
         <!-- Subject info -->
         <div class="min-w-0">

@@ -515,3 +515,335 @@ tr:hover td {
     padding: 0.875rem !important;
   }
 }
+
+/* ════════════════════════════════════════════════════════════════
+   DARK MODE THEME
+   Activated by adding the `.dark` class to <html> (see useTheme.ts).
+   Every write-up switches to a light, high-contrast colour on deep
+   navy surfaces so nothing becomes invisible.
+═════════════════════════════════════════════════════════════ */
+html.dark {
+  --bg-page: #0B1220;
+  --bg-card: #111A2E;
+  --bg-subtle: #16213A;
+
+  /* Inverted typography tokens: LIGHT text for maximum readability */
+  --text-heading: #F8FAFC;
+  --text-body: #E6EDF7;
+  --text-secondary: #C7D2E0;
+  --text-muted: #9AA8BC;
+  --text-inverse: #0B1220;
+
+  --border-card: #2C3A55;
+  --border-focus: #38BDF8;
+
+  --brand-sky-light: #16213A;
+  --brand-sky-surface: #0F1830;
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 6px 16px -2px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 14px 28px -4px rgba(0, 0, 0, 0.6);
+
+  color-scheme: dark;
+}
+
+/* Page canvas */
+html.dark,
+html.dark body {
+  color: var(--text-body) !important;
+  background-color: #0B1220 !important;
+  background-image:
+    radial-gradient(circle at 10% 8%, rgba(2, 132, 199, 0.20) 0%, transparent 42%),
+    radial-gradient(circle at 92% 10%, rgba(217, 119, 6, 0.16) 0%, transparent 46%),
+    radial-gradient(circle at 85% 88%, rgba(56, 189, 248, 0.16) 0%, transparent 44%),
+    linear-gradient(150deg, #0B1220 0%, #0E1730 45%, #111C36 100%) !important;
+  background-attachment: fixed !important;
+}
+
+/* Headings & body copy → light */
+html.dark h1, html.dark h2, html.dark h3,
+html.dark h4, html.dark h5, html.dark h6,
+html.dark .academic-heading,
+html.dark .neon-heading {
+  color: var(--text-heading) !important;
+}
+
+html.dark p, html.dark span, html.dark label,
+html.dark li, html.dark dt, html.dark dd,
+html.dark strong, html.dark em, html.dark small,
+html.dark .academic-body,
+html.dark .neon-body {
+  color: var(--text-body);
+}
+
+/* Dark text utilities → light (these are the bulk of every write-up) */
+html.dark [class*="text-slate-900"],
+html.dark [class*="text-slate-800"],
+html.dark [class*="text-slate-700"],
+html.dark [class*="text-gray-900"],
+html.dark [class*="text-gray-800"],
+html.dark [class*="text-zinc-900"],
+html.dark [class*="text-[#0F172A]"],
+html.dark [class*="text-[#0C4A6E]"],
+html.dark [class*="text-[#1B2A4A]"],
+html.dark [class*="text-[#1e1e2e]"],
+html.dark [class*="text-black"] {
+  color: #EEF3FB !important;
+}
+
+html.dark [class*="text-slate-600"],
+html.dark [class*="text-slate-500"],
+html.dark [class*="text-gray-600"] {
+  color: #C7D2E0 !important;
+}
+
+html.dark [class*="text-slate-400"],
+html.dark [class*="text-gray-400"] {
+  color: #9AA8BC !important;
+}
+
+/* Classes the light theme force-darkened must become light again */
+html.dark [class*="text-[#FAFAF7]"],
+html.dark [class*="text-[#F5F0E8]"],
+html.dark [class*="text-[#FAF8F5]"],
+html.dark [class*="text-slate-100"],
+html.dark [class*="text-slate-200"],
+html.dark [class*="text-slate-300"],
+html.dark h1.text-white, html.dark h2.text-white, html.dark h3.text-white,
+html.dark h4.text-white, html.dark h5.text-white, html.dark h6.text-white {
+  color: #EEF3FB !important;
+}
+
+/* Accent text hues → brighter variants so they stay visible on dark */
+html.dark [class*="text-[#C9A84C]"],
+html.dark [class*="text-[#C9A84C]/"] {
+  color: #EBC66A !important;
+}
+html.dark [class*="text-amber-900"],
+html.dark [class*="text-amber-800"],
+html.dark [class*="text-amber-700"],
+html.dark [class*="text-amber-600"] {
+  color: #F2C94C !important;
+}
+html.dark [class*="text-sky-900"],
+html.dark [class*="text-sky-800"],
+html.dark [class*="text-sky-700"] {
+  color: #7DD3FC !important;
+}
+html.dark [class*="text-blue-900"],
+html.dark [class*="text-blue-800"],
+html.dark [class*="text-blue-700"] {
+  color: #93C5FD !important;
+}
+html.dark [class*="text-emerald-900"],
+html.dark [class*="text-emerald-800"],
+html.dark [class*="text-emerald-700"] {
+  color: #6EE7B7 !important;
+}
+html.dark [class*="text-indigo-900"],
+html.dark [class*="text-indigo-800"],
+html.dark [class*="text-indigo-700"] {
+  color: #A5B4FC !important;
+}
+html.dark [class*="text-red-900"],
+html.dark [class*="text-red-800"],
+html.dark [class*="text-red-700"] {
+  color: #FCA5A5 !important;
+}
+html.dark [class*="text-green-900"],
+html.dark [class*="text-green-800"],
+html.dark [class*="text-green-700"] {
+  color: #86EFAC !important;
+}
+html.dark [class*="text-purple-900"],
+html.dark [class*="text-purple-800"],
+html.dark [class*="text-purple-700"],
+html.dark [class*="text-violet-900"],
+html.dark [class*="text-violet-800"],
+html.dark [class*="text-violet-700"] {
+  color: #D8B4FE !important;
+}
+html.dark [class*="text-fuchsia-900"],
+html.dark [class*="text-fuchsia-800"],
+html.dark [class*="text-fuchsia-700"],
+html.dark [class*="text-pink-900"],
+html.dark [class*="text-pink-800"],
+html.dark [class*="text-pink-700"],
+html.dark [class*="text-rose-900"],
+html.dark [class*="text-rose-800"],
+html.dark [class*="text-rose-700"] {
+  color: #F9A8D4 !important;
+}
+html.dark [class*="text-cyan-900"],
+html.dark [class*="text-cyan-800"],
+html.dark [class*="text-cyan-700"],
+html.dark [class*="text-teal-900"],
+html.dark [class*="text-teal-800"],
+html.dark [class*="text-teal-700"] {
+  color: #67E8F9 !important;
+}
+html.dark [class*="text-orange-900"],
+html.dark [class*="text-orange-800"],
+html.dark [class*="text-orange-700"] {
+  color: #FDBA74 !important;
+}
+html.dark [class*="text-yellow-900"],
+html.dark [class*="text-yellow-800"],
+html.dark [class*="text-yellow-700"],
+html.dark [class*="text-lime-900"],
+html.dark [class*="text-lime-800"],
+html.dark [class*="text-lime-700"] {
+  color: #FDE047 !important;
+}
+
+/* Surfaces: white / light-tinted cards & panels → deep navy */
+html.dark .glass-card,
+html.dark .parchment-card,
+html.dark .academic-card,
+html.dark article:not([class*="inset-0"]),
+html.dark section:not([class*="inset-0"]),
+html.dark aside:not([class*="inset-0"]),
+html.dark header:not([class*="inset-0"]),
+html.dark [class*="bg-white"]:not([class*="bg-white/0"]):not([class*="bg-white/5"]),
+html.dark [class*="bg-slate-50"],
+html.dark [class*="bg-slate-100"],
+html.dark [class*="bg-sky-50"],
+html.dark [class*="bg-sky-100"],
+html.dark [class*="bg-blue-50"],
+html.dark [class*="bg-indigo-50"],
+html.dark [class*="bg-emerald-50"],
+html.dark [class*="bg-amber-50"],
+html.dark [class*="bg-amber-100"],
+html.dark [class*="bg-[#F0F9FF]"],
+html.dark [class*="bg-[#E0F2FE]"],
+html.dark [class*="bg-[#BAE6FD]"],
+html.dark [class*="bg-[#FAF8F5]"],
+html.dark [class*="bg-[#1B2A4A]"],
+html.dark [class*="bg-[#0f172a]"],
+html.dark [class*="bg-[#0a0e27]"],
+html.dark [class*="bg-slate-200"],
+html.dark [class*="bg-green-50"],
+html.dark [class*="bg-green-100"],
+html.dark [class*="bg-emerald-100"],
+html.dark [class*="bg-teal-50"],
+html.dark [class*="bg-teal-100"],
+html.dark [class*="bg-cyan-50"],
+html.dark [class*="bg-cyan-100"],
+html.dark [class*="bg-red-50"],
+html.dark [class*="bg-red-100"],
+html.dark [class*="bg-rose-50"],
+html.dark [class*="bg-rose-100"],
+html.dark [class*="bg-orange-50"],
+html.dark [class*="bg-orange-100"],
+html.dark [class*="bg-yellow-50"],
+html.dark [class*="bg-yellow-100"],
+html.dark [class*="bg-lime-50"],
+html.dark [class*="bg-lime-100"],
+html.dark [class*="bg-blue-100"],
+html.dark [class*="bg-indigo-100"],
+html.dark [class*="bg-purple-50"],
+html.dark [class*="bg-purple-100"],
+html.dark [class*="bg-violet-50"],
+html.dark [class*="bg-violet-100"],
+html.dark [class*="bg-fuchsia-50"],
+html.dark [class*="bg-fuchsia-100"],
+html.dark [class*="bg-pink-50"],
+html.dark [class*="bg-pink-100"] {
+  background-color: var(--bg-card) !important;
+  color: var(--text-body);
+}
+
+html.dark .glass-card:hover,
+html.dark .parchment-card:hover,
+html.dark .academic-card:hover {
+  border-color: #3B4E70 !important;
+}
+
+/* Kill the leftover light gradients (badges/banners) so their text stays legible */
+html.dark [class*="bg-gradient-to"][class*="from-sky-50"],
+html.dark [class*="bg-gradient-to"][class*="from-amber-50"],
+html.dark [class*="bg-gradient-to"][class*="from-emerald-50"],
+html.dark [class*="bg-gradient-to"][class*="from-sky-100"],
+html.dark [class*="bg-gradient-to"][class*="from-white"],
+html.dark [class*="bg-gradient-to"][class*="to-white"],
+html.dark [class*="bg-gradient-to"][class*="to-sky-50"],
+html.dark [class*="bg-gradient-to"][class*="to-amber-50"] {
+  background-image: none !important;
+  background-color: var(--bg-card) !important;
+}
+
+/* Inputs, selects & textareas */
+html.dark input, html.dark select, html.dark textarea,
+html.dark .modern-input, html.dark .academic-input {
+  background-color: #0E1730 !important;
+  color: #EEF3FB !important;
+  border-color: #33425F !important;
+}
+html.dark input::placeholder, html.dark textarea::placeholder,
+html.dark .modern-input::placeholder, html.dark .academic-input::placeholder {
+  color: #8695AC !important;
+}
+html.dark input[type="number"] {
+  background-color: #0E1730 !important;
+  color: #EEF3FB !important;
+  border-color: #33425F !important;
+}
+html.dark option {
+  background-color: #0E1730;
+  color: #EEF3FB;
+}
+
+/* Tables */
+html.dark table, html.dark .table-glass {
+  background-color: var(--bg-card) !important;
+  color: var(--text-body) !important;
+}
+html.dark thead tr, html.dark th {
+  background-color: #16213A !important;
+  color: #DCE6F5 !important;
+  border-bottom-color: #2C3A55 !important;
+}
+html.dark td {
+  color: var(--text-body) !important;
+  border-bottom-color: #243149 !important;
+}
+html.dark tr:hover td {
+  background-color: #17233C !important;
+}
+html.dark .table-responsive-container {
+  border-color: #2C3A55 !important;
+  background: var(--bg-card) !important;
+}
+
+/* Light borders → subtle dark borders (keep amber/red accent borders) */
+html.dark [class*="border"][class*="BAE6FD"],
+html.dark [class*="border-sky-100"],
+html.dark [class*="border-sky-200"],
+html.dark [class*="border-slate-200"],
+html.dark [class*="border-slate-300"],
+html.dark [class*="border-slate-700"],
+html.dark [class*="border-slate-800"],
+html.dark [class*="border-slate-900"],
+html.dark [class*="border-[#C9A84C]"] {
+  border-color: #2E3C58 !important;
+}
+
+/* Outline button variant */
+html.dark .neon-btn-outline {
+  background-color: #16213A !important;
+  border-color: #38BDF8 !important;
+}
+html.dark .neon-btn-outline,
+html.dark .neon-btn-outline * {
+  color: #7DD3FC !important;
+}
+
+/* Scrollbars */
+html.dark ::-webkit-scrollbar-track {
+  background: #0E1730;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: #33425F;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #47597C;
+}

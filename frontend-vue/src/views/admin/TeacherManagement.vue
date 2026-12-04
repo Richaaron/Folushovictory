@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, computed, watch } from 'vue'
+import { ref, onMounted, computed, watch, nextTick } from 'vue'
 import { 
   Search, 
   Trash2, 
@@ -23,6 +23,9 @@ const searchQuery = ref('')
 const showAddModal = ref(false)
 const showEditModal = ref(false)
 const editingTeacher = ref<any>(null)
+// Guards the edit-modal watchers so simply opening the modal (null -> teacher)
+// does NOT wipe the teacher's existing classes/subjects.
+const suppressEditWatchers = ref(false)
 const credentialNotice = ref<{
   displayName: string
   email: string
@@ -160,7 +163,10 @@ watch(() => newTeacher.value.department, (newDept) => {
 })
 
 // Edit Modal Watchers
+// These only react to changes the admin makes INSIDE the modal. When the modal
+// is opened we suppress them so the teacher's saved selections are preserved.
 watch(() => editingTeacher.value?.department, (newDept) => {
+  if (suppressEditWatchers.value) return
   if (!editingTeacher.value || !newDept) return
   editingTeacher.value.formClassIds = []
   editingTeacher.value.selectedClassIds = []
@@ -174,11 +180,13 @@ watch(() => editingTeacher.value?.department, (newDept) => {
 })
 
 watch(() => editingTeacher.value?.secondaryLevel, () => {
+  if (suppressEditWatchers.value) return
   if (!editingTeacher.value) return
   editingTeacher.value.assignedSubjectIds = []
 })
 
 watch(() => [...(editingTeacher.value?.formClassIds || [])], (newIds) => {
+  if (suppressEditWatchers.value) return
   if (!editingTeacher.value || !newIds.length || editingTeacher.value.department !== 'Primary/Nursery') return
   // ONLY assign Primary subjects to Primary teachers
   editingTeacher.value.assignedSubjectIds = subjects.value
@@ -316,6 +324,9 @@ const handleDelete = async (username: string) => {
 }
 
 const openEditModal = (teacher: any) => {
+  // Suppress the destructive watchers while we seed the form so the teacher's
+  // existing classes and subjects stay selected.
+  suppressEditWatchers.value = true
   editingTeacher.value = { 
     ...teacher, 
     department: getTeacherDepartment(teacher), 
@@ -323,9 +334,12 @@ const openEditModal = (teacher: any) => {
     secondaryLevel: getTeacherSecondaryLevel(teacher),
     formClassIds: [...getFormClassIds(teacher)],
     selectedClassIds: [...(teacher.selectedClassIds || [])],
-    assignedSubjectIds: [...(teacher.assignedSubjectIds || [])]
+    assignedSubjectIds: normalizeAssignedSubjectIds(teacher.assignedSubjectIds || [])
   }
   showEditModal.value = true
+  nextTick(() => {
+    suppressEditWatchers.value = false
+  })
 }
 
 const filteredTeachers = computed(() => {
@@ -375,13 +389,23 @@ const filteredEditClasses = computed(() => {
 
 const filteredEditSubjects = computed(() => {
   if (!editingTeacher.value) return []
+  const assignedIds = editingTeacher.value.assignedSubjectIds || []
+  const isAssigned = (subject: any) => assignedIds.some((id: string) => subjectMatchesId(subject, id))
+
+  let list: any[]
   if (editingTeacher.value.department === 'Primary/Nursery') {
-    return subjects.value.filter(s => normalizeLevel(s.level) === 'Primary')
+    list = subjects.value.filter(s => normalizeLevel(s.level) === 'Primary')
+  } else {
+    const level = editingTeacher.value.secondaryLevel
+    list = level === 'Both'
+      ? subjects.value.filter(s => normalizeLevel(s.level) === 'JSS' || normalizeLevel(s.level) === 'SSS')
+      : subjects.value.filter(s => normalizeLevel(s.level) === level)
   }
-  
-  const level = editingTeacher.value.secondaryLevel
-  if (level === 'Both') return subjects.value.filter(s => normalizeLevel(s.level) === 'JSS' || normalizeLevel(s.level) === 'SSS')
-  return subjects.value.filter(s => normalizeLevel(s.level) === level)
+
+  // Always keep the teacher's already-assigned subjects in the list so opening
+  // the modal never silently drops an existing selection.
+  const extra = subjects.value.filter(s => isAssigned(s) && !list.includes(s))
+  return [...list, ...extra]
 })
 
 const getSecondarySubjectNames = (teacher: any) => {
