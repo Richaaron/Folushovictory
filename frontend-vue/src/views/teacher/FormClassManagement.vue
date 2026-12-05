@@ -531,6 +531,16 @@ onMounted(async () => {
               >
                 <Edit2 class="w-4 h-4" />
               </button>
+
+              <!-- Delete Student -->
+              <button 
+                v-if="isCurrentSession"
+                @click="handleDeleteStudent(st.studentId)"
+                class="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-red-50 hover:bg-red-100 border border-red-300 text-red-700 flex items-center justify-center transition active:scale-95"
+                title="Delete Student"
+              >
+                <Trash2 class="w-4 h-4" />
+              </button>
             </div>
           </div>
         </div>
