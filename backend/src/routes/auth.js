@@ -57,58 +57,56 @@ authRouter.post(
   "/login",
   asyncHandler(async (req, res) => {
     const { portal, username, password } = req.body || {};
-    if (!portal || !username || !password) return res.status(400).json({ error: "Missing fields" });
+    if (!username || !password) return res.status(400).json({ error: "Missing fields" });
 
     const identifier = String(username).trim();
-    let user;
 
-    const portalUpper = String(portal).toUpperCase();
-    if (portalUpper === "TEACHER") {
-      user = await getUserByUsername(identifier);
-      if (!user && identifier.includes("@")) {
-        user = await getUserByEmail(identifier);
-      }
-      if (!user) return res.status(401).json({ error: "Invalid credentials" });
-      if (!user.passwordHash || user.passwordHash === "") {
-        return res.status(403).json({
-          error: "Teacher accounts must complete initial setup before logging in. Use the registration page.",
-          code: "NEED_SIGNUP"
-        });
-      }
-    } else if (portalUpper === "STUDENT") {
-      user = await getUserByUsername(identifier);
-      if (!user || user.role !== Roles.STUDENT || !user.studentId) {
-        return res.status(401).json({ error: "Invalid admission number or PIN." });
-      }
-    } else {
-      user = await getUserByUsername(identifier);
-      if (!user && identifier.includes("@")) {
-        user = await getUserByEmail(identifier);
-      }
-      if (!user) return res.status(401).json({ error: "Invalid credentials" });
+    // Unified lookup: resolve the account by username, then by email. The
+    // caller no longer needs to know the portal up-front — the role is read
+    // from the account record and used to route to the correct dashboard.
+    let user = await getUserByUsername(identifier);
+    if (!user && identifier.includes("@")) {
+      user = await getUserByEmail(identifier);
+    }
+    if (!user) return res.status(401).json({ error: "Invalid credentials" });
+
+    const roleUpper = String(user.role || "").toUpperCase();
+
+    // Student accounts must be linked to a student record to sign in.
+    if (roleUpper === Roles.STUDENT && !user.studentId) {
+      return res.status(401).json({ error: "Invalid admission number or PIN." });
     }
 
-    const ok = await verifyPassword(password, user.passwordHash || "");
-    if (!ok) {
-      return res.status(401).json({
-        error: portalUpper === "STUDENT" ? "Invalid admission number or PIN." : "Invalid credentials"
+    // Teacher accounts created from an invitation must finish registration
+    // (set a password) before they can sign in.
+    if (roleUpper === Roles.TEACHER && (!user.passwordHash || user.passwordHash === "")) {
+      return res.status(403).json({
+        error: "Teacher accounts must complete initial setup before logging in. Use the registration page.",
+        code: "NEED_SIGNUP"
       });
     }
 
-    // Enforce portal-role alignment: a teacher cannot log in as admin, and vice versa
-    const roleUpper = String(user.role || "").toUpperCase();
+    // Legacy clients (e.g. the Android app) still send a portal; when they do,
+    // keep enforcing that the account role matches the portal they chose.
+    const portalUpper = portal ? String(portal).toUpperCase() : null;
     const portalRoleMap = {
       ADMIN: "ADMIN",
       TEACHER: "TEACHER",
       PARENT: "PARENT",
       STUDENT: "STUDENT"
     };
-    const expectedRole = portalRoleMap[portalUpper];
+    const expectedRole = portalUpper ? portalRoleMap[portalUpper] : null;
     if (expectedRole && roleUpper !== expectedRole) {
-      const portalLabel = portalUpper.charAt(0) + portalUpper.slice(1).toLowerCase();
       const actualLabel = roleUpper.charAt(0) + roleUpper.slice(1).toLowerCase();
       return res.status(403).json({
         error: `This account is registered as a ${actualLabel}. Please use the ${actualLabel} portal to log in.`
+      });
+    }
+
+    const ok = await verifyPassword(password, user.passwordHash || "");
+    if (!ok) {
+      return res.status(401).json({
+        error: portalUpper === "STUDENT" ? "Invalid admission number or PIN." : "Invalid credentials"
       });
     }
 
