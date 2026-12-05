@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UpdatePrompt from './components/common/UpdatePrompt.vue'
 </script>
 
 <template>
@@ -10,6 +11,7 @@
         </transition>
       </router-view>
     </div>
+    <UpdatePrompt />
   </div>
 </template>
 

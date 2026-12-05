@@ -3,7 +3,6 @@ import { createPinia } from 'pinia'
 import App from './App.vue'
 import router from './router'
 import './style.css'
-import { registerSW } from 'virtual:pwa-register'
 import { initTheme } from './composables/useTheme'
 
 // Apply the saved (or system) colour scheme before the app renders.
@@ -16,16 +15,6 @@ if ('serviceWorker' in navigator && import.meta.env.DEV) {
     }
   })
 }
-
-registerSW({
-  immediate: true,
-  onNeedRefresh() {
-    window.location.reload()
-  },
-  onOfflineReady() {
-    // App is ready to work offline
-  },
-})
 
 const app = createApp(App)
 
