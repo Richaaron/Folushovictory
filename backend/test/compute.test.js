@@ -24,6 +24,16 @@ test("hides a retained score when an explicit selection excludes the subject", (
   assert.equal(row.perSubject.some((p) => p.subjectId === "geo-id"), false);
 });
 
+test("no-subjects sentinel hides every subject, including core and scored ones", () => {
+  const students = [{ id: "s1", firstName: "A", lastName: "B", subjectIds: ["__none__"] }];
+  const scoresByKey = new Map([
+    ...scoresByKeyFor("s1", "math-id", { ca1: 10, ca2: 10, exam: 50 }),
+    ...scoresByKeyFor("s1", "geo-id")
+  ]);
+  const sheet = numericBroadsheet({ students, subjects, scoresByKey, scale, level });
+  assert.equal(sheet.students[0].perSubject.length, 0);
+});
+
 test("restores the retained score once the subject is re-selected", () => {
   const students = [{ id: "s1", firstName: "A", lastName: "B", subjectIds: ["math-id", "geo-id"] }];
   const scoresByKey = scoresByKeyFor("s1", "geo-id", { ca1: 5, ca2: 5, exam: 30 });

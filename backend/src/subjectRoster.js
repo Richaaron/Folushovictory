@@ -1,4 +1,4 @@
-import { isReligiousStudiesAlias, normalizeLevel, RELIGIOUS_STUDIES_NAME } from "./subjectAliases.js";
+import { isReligiousStudiesAlias, normalizeLevel, RELIGIOUS_STUDIES_NAME, NO_SUBJECTS_SENTINEL } from "./subjectAliases.js";
 
 const CORE_SSS_SUBJECTS = new Set([
   "MATHEMATICS",
@@ -26,6 +26,8 @@ export function subjectIsReligious(subject) {
 
 export function studentOffersSubject(student, cls, subject, subjectIds = [String(subject?.id || "")]) {
   const selectedIds = Array.isArray(student?.subjectIds) ? student.subjectIds.map(String) : [];
+  const realSelectedIds = selectedIds.filter((id) => id !== NO_SUBJECTS_SENTINEL);
+  if (selectedIds.includes(NO_SUBJECTS_SENTINEL) && realSelectedIds.length === 0) return false;
   if ((subjectIds || []).some((id) => selectedIds.includes(String(id)))) return true;
 
   const subjectNames = [subject?.name, subject?.originalName].map(normalizeName).filter(Boolean);

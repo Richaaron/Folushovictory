@@ -31,3 +31,22 @@ test("offers Agricultural Science to any student explicitly registered for it", 
     true
   );
 });
+
+test("offers nothing when the no-subjects sentinel is present", () => {
+  const math = { id: "math-id", name: "Mathematics", level: "SSS" };
+  assert.equal(
+    isStudentEligibleForSubject({ subjectIds: ["__none__"], stream: "Science" }, math, sssClass),
+    false
+  );
+  assert.equal(
+    isStudentEligibleForSubject({ subjectIds: ["__none__"], stream: "Science" }, agric, sssClass),
+    false
+  );
+});
+
+test("ignores the no-subjects sentinel once a real subject is chosen", () => {
+  assert.equal(
+    isStudentEligibleForSubject({ subjectIds: ["__none__", "agric-id"], stream: "Art" }, agric, sssClass),
+    true
+  );
+});

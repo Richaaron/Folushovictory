@@ -56,3 +56,9 @@ test("preserves shared lower-school rosters for legacy records without subject s
   assert.equal(studentOffersSubject({ subjectIds: [] }, cls, english), true);
   assert.equal(studentOffersSubject({ subjectIds: ["math-id"] }, cls, english), false);
 });
+
+test("excludes every subject when the no-subjects sentinel is set", () => {
+  const cls = { id: "sss-1", level: "SSS", track: "Science" };
+  const math = { id: "math-id", name: "Mathematics" };
+  assert.equal(studentOffersSubject({ subjectIds: ["__none__"], stream: "Science" }, cls, math), false);
+});

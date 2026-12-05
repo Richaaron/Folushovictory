@@ -184,10 +184,16 @@ const handleSaveEnrollment = async () => {
 
       if (isEnrolledNow !== shouldBeEnrolled) {
         let newList: string[]
+        // Must match NO_SUBJECTS_SENTINEL in backend subjectAliases.js.
+        const NONE_SENTINEL = '__none__'
+        const cleanList = currentList.filter(id => id !== NONE_SENTINEL)
         if (shouldBeEnrolled) {
-          newList = [...currentList, selectedSubjectId.value]
+          newList = [...cleanList, selectedSubjectId.value]
         } else {
-          newList = currentList.filter(id => id !== selectedSubjectId.value)
+          newList = cleanList.filter(id => id !== selectedSubjectId.value)
+          // An explicit "no subjects" keeps the backend from defaulting the
+          // student to every subject (legacy-record behavior).
+          if (newList.length === 0) newList = [NONE_SENTINEL]
         }
 
         // Apply to local object for immediate UI response

@@ -2,6 +2,14 @@
 import { ref, computed } from 'vue'
 import { Search, Check } from 'lucide-vue-next'
 
+// Must match NO_SUBJECTS_SENTINEL in backend subjectAliases.js.
+// Stored when the admin explicitly clears every subject so the backend can
+// tell "selected nothing" apart from a legacy record that never chose subjects.
+const NO_SUBJECTS_SENTINEL = '__none__'
+
+const hasNoneSentinel = (ids: string[]) => ids.includes(NO_SUBJECTS_SENTINEL)
+const stripNoneSentinel = (ids: string[]) => ids.filter(id => id !== NO_SUBJECTS_SENTINEL)
+
 const props = defineProps<{
   modelValue: string[]
   subjects: any[]
@@ -51,7 +59,7 @@ const filteredSubjects = computed(() => {
 const toggle = (subject: any) => {
   const ids = [subject?.id, ...(subject?.aliasIds || [])].filter(Boolean)
   const currentlySelected = props.modelValue.some(id => ids.includes(id))
-  let current = [...props.modelValue]
+  let current = stripNoneSentinel([...props.modelValue])
   if (currentlySelected) {
     current = current.filter(id => !ids.includes(id))
   } else if (subject?.id) {
@@ -68,15 +76,17 @@ const levelColor = (level: string) => {
   return 'text-slate-700 border-slate-300 bg-slate-100'
 }
 const selectAll = () => {
-  const ids = new Set([...props.modelValue, ...filteredSubjects.value.map(s => s.id)])
+  const ids = new Set([...stripNoneSentinel(props.modelValue), ...filteredSubjects.value.map(s => s.id)])
   emit('update:modelValue', Array.from(ids))
 }
 
 const deselectAll = () => {
-  const filteredIds = new Set(filteredSubjects.value.map(s => s.id))
-  const remaining = props.modelValue.filter(id => !filteredIds.has(id))
-  emit('update:modelValue', remaining)
+  // Use the sentinel so the backend treats this as "explicitly no subjects"
+  // rather than a legacy record (which would default to all subjects).
+  emit('update:modelValue', [NO_SUBJECTS_SENTINEL])
 }
+
+const selectedCount = computed(() => stripNoneSentinel(props.modelValue).length)
 </script>
 
 <template>
@@ -116,7 +126,7 @@ const deselectAll = () => {
         {{ filteredSubjects.length }} subject{{ filteredSubjects.length !== 1 ? 's' : '' }} available
       </span>
       <span class="text-[10px] font-black uppercase tracking-wider text-sky-800">
-        {{ modelValue.length }} selected
+        {{ selectedCount }} selected
       </span>
     </div>
 

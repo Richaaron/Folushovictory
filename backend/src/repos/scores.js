@@ -27,6 +27,25 @@ function scoreId({ session, term, classId, studentId, subjectId }) {
 export async function upsertNumericScore({ session, term, classId, studentId, subjectId, ca1, ca2, exam, enteredBy }) {
   term = normalizeTerm(term);
   const customDocId = scoreId({ session, term, classId, studentId, subjectId });
+
+  // Defensive merge: never overwrite a previously entered non-zero value with 0.
+  // If the score entry form prefill fails for any reason, a blank field would
+  // otherwise arrive as 0 and destroy an existing score.
+  const incomingCa1 = Number(ca1 || 0);
+  const incomingCa2 = Number(ca2 || 0);
+  const incomingExam = Number(exam || 0);
+
+  let existing = null;
+  try {
+    existing = await SafeDatabase.getById("scores", customDocId);
+  } catch (err) {
+    if (err?.statusCode !== 404) throw err;
+  }
+
+  const finalCa1 = existing && incomingCa1 === 0 && Number(existing.ca1 || 0) > 0 ? Number(existing.ca1) : incomingCa1;
+  const finalCa2 = existing && incomingCa2 === 0 && Number(existing.ca2 || 0) > 0 ? Number(existing.ca2) : incomingCa2;
+  const finalExam = existing && incomingExam === 0 && Number(existing.exam || 0) > 0 ? Number(existing.exam) : incomingExam;
+
   return SafeDatabase.upsert("scores", customDocId, {
     session,
     term,
@@ -34,10 +53,10 @@ export async function upsertNumericScore({ session, term, classId, studentId, su
     studentId,
     subjectId,
     type: "NUMERIC",
-    ca1: Number(ca1 || 0),
-    ca2: Number(ca2 || 0),
-    ca: Number(ca1 || 0) + Number(ca2 || 0),
-    exam: Number(exam || 0),
+    ca1: finalCa1,
+    ca2: finalCa2,
+    ca: finalCa1 + finalCa2,
+    exam: finalExam,
     enteredBy
   });
 }

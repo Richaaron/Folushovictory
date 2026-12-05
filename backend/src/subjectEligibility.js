@@ -1,4 +1,4 @@
-import { isReligiousStudiesName, normalizeLevel } from "./subjectAliases.js";
+import { isReligiousStudiesName, normalizeLevel, NO_SUBJECTS_SENTINEL } from "./subjectAliases.js";
 
 function subjectNames(subject) {
   return [subject?.name, subject?.originalName]
@@ -93,6 +93,10 @@ export function isStudentEligibleForSubject(student, subject, cls) {
   const level = normalizeLevel(cls?.level || cls?.name || subject?.level);
 
   const selectedIds = Array.isArray(student.subjectIds) ? student.subjectIds.map(String) : [];
+  // An explicit "no subjects" marker means the student offers nothing — but only
+  // when no real subject id is present alongside it.
+  const realSelectedIds = selectedIds.filter((id) => id !== NO_SUBJECTS_SENTINEL);
+  if (selectedIds.includes(NO_SUBJECTS_SENTINEL) && realSelectedIds.length === 0) return false;
   const subjectIds = [subject.id, ...(subject.aliasIds || [])].map(String).filter(Boolean);
 
   // 1. Explicit registration in student.subjectIds: ALWAYS eligible

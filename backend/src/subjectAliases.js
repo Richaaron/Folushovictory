@@ -1,5 +1,10 @@
 export const RELIGIOUS_STUDIES_NAME = "Religious Studies";
 
+// Sentinel stored in a student's subjectIds when an admin explicitly clears
+// every subject. Without it, an empty array is indistinguishable from a legacy
+// record that never had a selection — which the backend treats as "all subjects".
+export const NO_SUBJECTS_SENTINEL = "__none__";
+
 export function normalizeLevel(level) {
   const normalized = String(level || "").trim().toUpperCase();
   if (["NUR", "PRE NURSERY", "NURSERY 1", "NURSERY 2"].includes(normalized) || normalized.startsWith("PRE") || normalized.startsWith("NUR") || normalized.includes("NURSERY")) return "Nursery";
