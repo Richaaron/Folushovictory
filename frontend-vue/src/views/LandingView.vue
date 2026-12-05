@@ -161,21 +161,6 @@ const features = [
               </p>
             </div>
           </div>
-
-          <!-- Bottom CTA -->
-          <div class="mt-12 text-center">
-            <button
-              @click="enterPortal"
-              class="group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-sm font-black text-white bg-gradient-to-r from-[#1E3A8A] to-sky-700 hover:from-[#172554] hover:to-sky-800 shadow-lg shadow-sky-900/20 transition-all active:scale-95"
-            >
-              <ShieldCheck class="w-4 h-4" />
-              Enter Portal
-              <ArrowRight class="w-4 h-4 transition-transform group-hover:translate-x-1" />
-            </button>
-            <p class="mt-3 text-xs font-bold text-slate-700">
-              Administrators, teachers, parents and students sign in through one secure portal.
-            </p>
-          </div>
         </div>
       </section>
 
