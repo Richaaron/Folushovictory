@@ -219,7 +219,7 @@ const handleUpdateStudent = async () => {
 }
 
 const handleDeleteStudent = async (studentId: string) => {
-  if (!confirm(`Are you sure you want to delete this student record? This action cannot be undone.`)) return
+  if (!confirm(`Delete this student record?\n\nThis permanently erases the student AND all of their entered scores/results for every session and term. This action cannot be undone.`)) return
   try {
     await api.delete(`/api/teacher/students/${studentId}`)
     await fetchStudents()

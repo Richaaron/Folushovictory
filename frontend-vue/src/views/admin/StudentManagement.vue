@@ -27,6 +27,7 @@ const selectedClassId = ref('')
 const searchQuery = ref('')
 const showEditModal = ref(false)
 const editingStudent = ref<any>(null)
+const originalClassId = ref('')
 const editModalRoot = ref<HTMLElement | null>(null)
 const mobileViewMode = ref<'cards' | 'table'>('cards')
 const stats = ref({
@@ -233,7 +234,7 @@ const generateAllPins = async () => {
 }
 
 const handleDelete = async (id: string) => {
-  if (!confirm(`Are you sure you want to delete this student record? This action cannot be undone.`)) return
+  if (!confirm(`Delete this student record?\n\nThis permanently erases the student AND all of their entered scores/results for every session and term. This action cannot be undone.`)) return
   try {
     await api.delete(`/api/admin/students/${id}`)
     await fetchStudents()
@@ -253,6 +254,7 @@ const openEditModal = (student: any) => {
     stream: student.stream || '',
     subjectIds: Array.isArray(student.subjectIds) ? [...student.subjectIds] : []
   }
+  originalClassId.value = student.classId || ''
   showEditModal.value = true
 }
 
@@ -260,6 +262,12 @@ const handleUpdateStudent = async () => {
   if (!editingStudent.value?.firstName || !editingStudent.value?.lastName) {
     alert('❌ First Name and Last Name are required.')
     return
+  }
+  if (editingStudent.value.classId && editingStudent.value.classId !== originalClassId.value) {
+    if (!confirm(
+      'Changing this student\'s class will hide their existing scores and results — scores are stored per class, so they will no longer appear in the new class\'s broadsheet, reports or teacher score sheets.\n\n' +
+      'The scores are not deleted. Continue anyway?'
+    )) return
   }
   try {
     const studentId = editingStudent.value.studentId || editingStudent.value.id

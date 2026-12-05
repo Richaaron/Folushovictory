@@ -170,9 +170,19 @@ export function numericBroadsheet({ students, subjects, scoresByKey, scale, leve
   };
 }
 
-export function traitSheet({ students, subjects, scoresByKey }) {
+export function traitSheet({ students, subjects, scoresByKey, level }) {
   const rows = students.map((st) => {
-    const perSubject = subjects.map((subject) => {
+    const hasExplicitSelection = Array.isArray(st.subjectIds) && st.subjectIds.length > 0;
+    const studentSubjects = subjects.filter((sub) => {
+      if (isStudentEligibleForSubject(st, sub, { level })) return true;
+
+      // Same rule as the numeric broadsheet: honor an explicit subject selection
+      // so unselected subjects are hidden while their stored ratings are kept.
+      if (hasExplicitSelection) return false;
+      const scoreSubjectIds = [sub.id, ...(sub.aliasIds || [])].filter(Boolean);
+      return scoreSubjectIds.some((id) => scoresByKey.has(`${st.id}_${id}`));
+    });
+    const perSubject = studentSubjects.map((subject) => {
       const subjectId = subject.id;
       const scoreSubjectIds = [subjectId, ...(subject.aliasIds || [])].filter(Boolean);
       const allScores = scoreSubjectIds.map((id) => scoresByKey.get(`${st.id}_${id}`)).filter(Boolean);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { numericBroadsheet } from "../src/compute.js";
+import { numericBroadsheet, traitSheet } from "../src/compute.js";
 
 const level = "SSS";
 const subjects = [
@@ -38,4 +38,32 @@ test("keeps showing recorded scores for legacy records without a selection", () 
   const scoresByKey = scoresByKeyFor("s1", "geo-id");
   const sheet = numericBroadsheet({ students, subjects, scoresByKey, scale, level });
   assert.equal(sheet.students[0].perSubject.some((p) => p.subjectId === "geo-id"), true);
+});
+
+const traitSubjects = [
+  { id: "crs-id", name: "CRS", maxScore: 100 },
+  { id: "english-id", name: "English Language", maxScore: 100 }
+];
+
+test("trait sheet hides an unselected religious subject but keeps its rating", () => {
+  const students = [{ id: "s1", firstName: "A", lastName: "B", subjectIds: ["english-id"] }];
+  const scoresByKey = new Map([["s1_crs-id", { rating: "Excellent" }]]);
+  const sheet = traitSheet({ students, subjects: traitSubjects, scoresByKey, level: "Nursery" });
+  assert.equal(sheet.students[0].perSubject.some((p) => p.subjectId === "crs-id"), false);
+});
+
+test("trait sheet restores the rating once the subject is re-selected", () => {
+  const students = [{ id: "s1", firstName: "A", lastName: "B", subjectIds: ["english-id", "crs-id"] }];
+  const scoresByKey = new Map([["s1_crs-id", { rating: "Excellent" }]]);
+  const sheet = traitSheet({ students, subjects: traitSubjects, scoresByKey, level: "Nursery" });
+  const crs = sheet.students[0].perSubject.find((p) => p.subjectId === "crs-id");
+  assert.ok(crs);
+  assert.equal(crs.rating, "Excellent");
+});
+
+test("trait sheet keeps showing rated subjects for legacy records without a selection", () => {
+  const students = [{ id: "s1", firstName: "A", lastName: "B", subjectIds: [] }];
+  const scoresByKey = new Map([["s1_crs-id", { rating: "Excellent" }]]);
+  const sheet = traitSheet({ students, subjects: traitSubjects, scoresByKey, level: "Nursery" });
+  assert.equal(sheet.students[0].perSubject.some((p) => p.subjectId === "crs-id"), true);
 });
