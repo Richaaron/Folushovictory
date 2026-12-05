@@ -664,6 +664,7 @@ onUnmounted(() => {
                 :subjects="allSubjects"
                 :classLevel="getClassLevel(editingStudent.classId)"
               />
+              <p class="text-[11px] font-semibold text-slate-500 ml-1">Unselecting a subject only hides it from broadsheets and reports — any scores already entered are kept, so subject teachers won't have to re-enter them. Re-select the subject to bring its results back.</p>
             </div>
 
             <div class="space-y-1.5">

@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { numericBroadsheet } from "../src/compute.js";
+
+const level = "SSS";
+const subjects = [
+  { id: "math-id", name: "Mathematics", maxScore: 100 },
+  { id: "geo-id", name: "Geography", maxScore: 100 }
+];
+const scale = { grades: [{ min: 0, max: 100, letter: "A", remark: "Excellent" }] };
+
+function scoresByKeyFor(studentId, subjectId, values = {}) {
+  const ca1 = values.ca1 ?? 10;
+  const ca2 = values.ca2 ?? 10;
+  const exam = values.exam ?? 40;
+  return new Map([[`${studentId}_${subjectId}`, { ca1, ca2, ca: ca1 + ca2, exam }]]);
+}
+
+test("hides a retained score when an explicit selection excludes the subject", () => {
+  const students = [{ id: "s1", firstName: "A", lastName: "B", subjectIds: ["math-id"] }];
+  const scoresByKey = scoresByKeyFor("s1", "geo-id");
+  const sheet = numericBroadsheet({ students, subjects, scoresByKey, scale, level });
+  const row = sheet.students[0];
+  assert.equal(row.perSubject.some((p) => p.subjectId === "geo-id"), false);
+});
+
+test("restores the retained score once the subject is re-selected", () => {
+  const students = [{ id: "s1", firstName: "A", lastName: "B", subjectIds: ["math-id", "geo-id"] }];
+  const scoresByKey = scoresByKeyFor("s1", "geo-id", { ca1: 5, ca2: 5, exam: 30 });
+  const sheet = numericBroadsheet({ students, subjects, scoresByKey, scale, level });
+  const geo = sheet.students[0].perSubject.find((p) => p.subjectId === "geo-id");
+  assert.ok(geo);
+  assert.equal(geo.total, 40);
+});
+
+test("keeps showing recorded scores for legacy records without a selection", () => {
+  const students = [{ id: "s1", firstName: "A", lastName: "B", subjectIds: [] }];
+  const scoresByKey = scoresByKeyFor("s1", "geo-id");
+  const sheet = numericBroadsheet({ students, subjects, scoresByKey, scale, level });
+  assert.equal(sheet.students[0].perSubject.some((p) => p.subjectId === "geo-id"), true);
+});

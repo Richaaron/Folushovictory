@@ -56,13 +56,18 @@ export function numericBroadsheet({ students, subjects, scoresByKey, scale, leve
 
   // Step 1: Compute basic rows with totals and averages
   const rows = students.map((st) => {
+    const hasExplicitSelection = Array.isArray(st.subjectIds) && st.subjectIds.length > 0;
     const studentSubjects = subjects.filter((sub) => {
-      // If any score exists in database for this student and subject (or alias), ALWAYS include it!
-      const scoreSubjectIds = [sub.id, ...(sub.aliasIds || [])].filter(Boolean);
-      const hasScore = scoreSubjectIds.some((id) => scoresByKey.has(`${st.id}_${id}`));
-      if (hasScore) return true;
+      if (isStudentEligibleForSubject(st, sub, { level: l })) return true;
 
-      return isStudentEligibleForSubject(st, sub, { level: l });
+      // Legacy records that never had a subject selection keep showing any subject
+      // that already has a recorded score. Once a student has an explicit subject
+      // selection, a subject they are not enrolled in stays hidden even if a score
+      // was recorded earlier. The score record itself is never deleted, so it
+      // reappears in the broadsheet as soon as the subject is selected again.
+      if (hasExplicitSelection) return false;
+      const scoreSubjectIds = [sub.id, ...(sub.aliasIds || [])].filter(Boolean);
+      return scoreSubjectIds.some((id) => scoresByKey.has(`${st.id}_${id}`));
     });
 
     const perSubject = studentSubjects.map((sub) => {
