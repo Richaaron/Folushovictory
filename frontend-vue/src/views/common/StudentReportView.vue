@@ -863,6 +863,11 @@ th {
   text-transform: uppercase;
 }
 
+.table-frame th {
+  background: #fff;
+  color: #111;
+}
+
 th:first-child,
 td:first-child {
   width: 26%;
