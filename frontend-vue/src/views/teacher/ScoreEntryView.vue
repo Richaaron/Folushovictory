@@ -261,7 +261,7 @@ const fetchStudents = async () => {
       }
 
       filteredStudents = filteredStudents.filter((student: any) => {
-        const studentSubjects = Array.isArray(student.subjectIds) ? student.subjectIds.map(String) : []
+        const studentSubjects: string[] = Array.isArray(student.subjectIds) ? student.subjectIds.map(String) : []
         // Admin explicitly set this student to offer no subjects.
         const realIds = studentSubjects.filter(id => id !== '__none__')
         if (studentSubjects.includes('__none__') && realIds.length === 0) return false
@@ -288,7 +288,7 @@ const fetchStudents = async () => {
       if (isCRS || isIRS) {
         detectedSubjectCategory.value = 'Elective'
         filteredStudents = filteredStudents.filter((student: any) => {
-          const studentSubjects = Array.isArray(student.subjectIds) ? student.subjectIds : []
+          const studentSubjects: string[] = Array.isArray(student.subjectIds) ? student.subjectIds.map(String) : []
           const realIds = studentSubjects.filter(id => id !== '__none__')
           if (studentSubjects.includes('__none__') && realIds.length === 0) return false
           if (aliasSubjectIds.some(id => studentSubjects.includes(id))) return true

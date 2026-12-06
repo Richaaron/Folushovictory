@@ -7,7 +7,6 @@ import { Search, Check } from 'lucide-vue-next'
 // tell "selected nothing" apart from a legacy record that never chose subjects.
 const NO_SUBJECTS_SENTINEL = '__none__'
 
-const hasNoneSentinel = (ids: string[]) => ids.includes(NO_SUBJECTS_SENTINEL)
 const stripNoneSentinel = (ids: string[]) => ids.filter(id => id !== NO_SUBJECTS_SENTINEL)
 
 const props = defineProps<{
