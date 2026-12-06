@@ -96,6 +96,11 @@ html, body { margin: 0 !important; padding: 0 !important; background: #fff !impo
 .remark-box { flex: 1 1 0 !important; width: auto !important; }
 .table-frame { overflow: visible !important; }
 .table-frame table { width: 100% !important; min-width: 0 !important; }
+.table-frame thead th {
+  background: #fff !important;
+  color: #111 !important;
+  border-bottom: 1px solid #64748b !important;
+}
 * {
   -webkit-print-color-adjust: exact !important;
   print-color-adjust: exact !important;
@@ -1459,6 +1464,8 @@ td {
     font-size: 12px !important;
     font-weight: 800 !important;
     color: #000 !important;
+    background: #fff !important;
+    border-bottom: 1px solid #64748b !important;
   }
 
   .table-frame td {

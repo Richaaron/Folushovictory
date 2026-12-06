@@ -331,6 +331,11 @@ const handlePrintAll = (existingPopup?: Window | null) => {
         font-size: 8.5pt !important;
         line-height: 1.15 !important;
       }
+      #print-area-section .table-frame thead th {
+        background: #fff !important;
+        color: #111 !important;
+        border-bottom: 1px solid #64748b !important;
+      }
       #print-area-section .grade-badge { padding: 0.4mm 1mm !important; font-size: 8pt !important; }
       #print-area-section .cumulative-grid { gap: 1.5mm !important; }
       #print-area-section .cumulative-card { padding: 1.5mm 2mm !important; border-radius: 1.5mm !important; }
@@ -1969,6 +1974,8 @@ td {
     font-size: 16px !important;
     font-weight: 800 !important;
     color: #000 !important;
+    background: #fff !important;
+    border-bottom: 1px solid #64748b !important;
     font-family: 'Comic Sans MS', 'Comic Neue', cursive !important;
   }
 
