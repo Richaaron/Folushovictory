@@ -181,11 +181,16 @@ const handleLogin = async () => {
           <button
             type="submit"
             :disabled="loading"
-            class="w-full py-3 px-4 rounded-xl text-sm font-black text-white flex items-center justify-center gap-2 transition-all shadow-md active:scale-95 mt-2 bg-[#1E3A8A] hover:bg-[#172554]"
+            :aria-busy="loading"
+            class="group relative mt-2 flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-black text-white shadow-md transition-[background-color,box-shadow,transform] duration-300 ease-out hover:-translate-y-0.5 hover:bg-[#172554] hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300/70 active:translate-y-0 active:scale-[0.98] disabled:translate-y-0 disabled:scale-100 disabled:cursor-wait disabled:shadow-md motion-reduce:transition-none"
             :class="loading ? 'opacity-70 cursor-not-allowed' : ''"
           >
-            <Loader2 v-if="loading" class="h-4 w-4 animate-spin text-white" />
-            <span v-else class="text-white">Sign In</span>
+            <span
+              aria-hidden="true"
+              class="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-white/20 transition-transform duration-700 ease-out group-hover:translate-x-[420%] motion-reduce:transition-none"
+            />
+            <Loader2 v-if="loading" class="relative h-4 w-4 animate-spin text-white" />
+            <span v-else class="relative text-white">Sign In</span>
           </button>
         </form>
 
