@@ -8,14 +8,14 @@ import {
   BarElement,
   CategoryScale,
   LinearScale,
-  ArcElement,
   PointElement,
   LineElement
 } from 'chart.js'
-import { Bar, Pie } from 'vue-chartjs'
+import { Bar } from 'vue-chartjs'
 
-// Lazily loaded so Babylon.js only ships when the 3D chart is actually shown.
+// Lazily loaded so Babylon.js only ships when the 3D charts are actually shown.
 const BabylonBarChart = defineAsyncComponent(() => import('./BabylonBarChart.vue'))
+const BabylonPieChart = defineAsyncComponent(() => import('./BabylonPieChart.vue'))
 
 ChartJS.register(
   Title,
@@ -24,7 +24,6 @@ ChartJS.register(
   BarElement,
   CategoryScale,
   LinearScale,
-  ArcElement,
   PointElement,
   LineElement
 )
@@ -105,6 +104,23 @@ const subjectAverages = computed(() =>
   }))
 )
 
+// 3D grade distribution (drives BabylonPieChart) — same data as pieData.
+const gradeDistribution = computed(() =>
+  pieData.value.labels.map((label, index) => ({
+    label,
+    value: pieData.value.datasets[0].data[index] ?? 0,
+    color: (pieData.value.datasets[0].backgroundColor as string[])[index]
+  }))
+)
+
+// 3D score histogram (drives BabylonBarChart) — same data as histogramData.
+const scoreDistribution = computed(() =>
+  histogramData.value.labels.map((label, index) => ({
+    label,
+    value: histogramData.value.datasets[0].data[index] ?? 0
+  }))
+)
+
 const chartOptions = {
   responsive: true,
   maintainAspectRatio: false,
@@ -139,20 +155,22 @@ const chartOptions = {
       </div>
     </div>
 
-    <!-- Pie Chart: Overall Grade Distribution -->
+    <!-- Pie Chart: Overall Grade Distribution (Babylon.js 3D) -->
     <div class="academic-card rounded-[2.5rem] p-8 border border-slate-100 dark:border-slate-800">
-      <h3 class="text-xs font-black uppercase tracking-[0.2em] text-slate-400 mb-8">Grade Distribution</h3>
-      <div class="h-64">
-        <Pie :data="pieData" :options="{ ...chartOptions, scales: {} }" />
+      <div class="flex items-baseline justify-between gap-3 mb-6">
+        <h3 class="text-xs font-black uppercase tracking-[0.2em] text-slate-400">Grade Distribution</h3>
+        <span class="text-[11px] font-bold text-slate-400">Drag to rotate</span>
       </div>
+      <BabylonPieChart :items="gradeDistribution" :height="300" />
     </div>
 
-    <!-- Histogram: Performance Density -->
+    <!-- Histogram: Performance Density (Babylon.js 3D) -->
     <div class="col-span-full academic-card rounded-[2.5rem] p-8 border border-slate-100 dark:border-slate-800">
-      <h3 class="text-xs font-black uppercase tracking-[0.2em] text-slate-400 mb-8">Performance Density (Average Score Ranges)</h3>
-      <div class="h-64">
-        <Bar :data="histogramData" :options="chartOptions" />
+      <div class="flex items-baseline justify-between gap-3 mb-6">
+        <h3 class="text-xs font-black uppercase tracking-[0.2em] text-slate-400">Performance Density (Average Score Ranges)</h3>
+        <span class="text-[11px] font-bold text-slate-400">Drag to rotate</span>
       </div>
+      <BabylonBarChart :items="scoreDistribution" :height="340" />
     </div>
 
     <!-- 3D Subject Averages (Babylon.js) -->

@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import { BookOpen, ClipboardList, Clock3, FileText, GraduationCap, KeyRound, Loader2, Send, Trophy, CheckCircle2, AlertCircle } from 'lucide-vue-next'
 import api from '../../services/api'
+
+// Lazily loaded so Babylon.js only ships when the 3D emblem is actually shown.
+const BabylonEmblem = defineAsyncComponent(() => import('../../components/common/BabylonEmblem.vue'))
 import { generateSessionOptions, getCurrentSession } from '../../utils/sessions'
 
 const router = useRouter()
@@ -174,6 +177,8 @@ onMounted(async () => {
             <p class="text-2xl font-black text-amber-900 mt-0.5">{{ activities.length }}</p>
           </div>
         </div>
+
+        <BabylonEmblem variant="student" label="Student" :height="120" class="hidden md:block w-44 shrink-0" />
       </div>
     </div>
 

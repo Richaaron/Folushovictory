@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, defineAsyncComponent } from 'vue'
 import { 
   GraduationCap, 
   BookOpen, 
@@ -11,6 +11,9 @@ import {
   Info 
 } from 'lucide-vue-next'
 import api from '../../services/api'
+
+// Lazily loaded so Babylon.js only ships when the 3D emblem is actually shown.
+const BabylonEmblem = defineAsyncComponent(() => import('../../components/common/BabylonEmblem.vue'))
 
 const student = ref<any>(null)
 const recentScores = ref<any[]>([])
@@ -79,6 +82,8 @@ onMounted(fetchData)
             <span>View Full Report Card</span>
           </button>
         </div>
+
+        <BabylonEmblem variant="parent" label="Parent" :height="120" class="hidden md:block w-44 shrink-0" />
       </div>
     </div>
 

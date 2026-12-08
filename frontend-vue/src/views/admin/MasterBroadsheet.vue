@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, watch, computed } from 'vue'
+import { ref, onMounted, watch, computed, defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
 import { 
   Download, 
@@ -12,6 +12,9 @@ import {
 import api from '../../services/api'
 import PerformanceCharts from '../../components/analytics/PerformanceCharts.vue'
 import { generateSessionOptions, getCurrentSession } from '../../utils/sessions'
+
+// Lazily loaded so Babylon.js only ships when the 3D view is actually shown.
+const BabylonBarChart = defineAsyncComponent(() => import('../../components/analytics/BabylonBarChart.vue'))
 
 const route = useRoute()
 const classes = ref<any[]>([])
@@ -104,6 +107,23 @@ const fetchBroadsheet = async () => {
     loading.value = false
   }
 }
+
+// 3D class-comparison data: average score per subject across the class.
+const classSubjectAverages = computed(() => {
+  const sheet = broadsheet.value
+  if (!sheet) return []
+  const subjects = Array.isArray(sheet.subjects) ? sheet.subjects : []
+  const students = Array.isArray(sheet.students) ? sheet.students : []
+  const isTrait = String(sheet.class?.assessmentType || '').toUpperCase() === 'TRAIT'
+  if (isTrait) return []
+  return subjects.map((sub: any) => {
+    const totals = students
+      .map((st: any) => Number(st.scores?.[sub.id]?.total))
+      .filter((n: number) => !Number.isNaN(n) && n > 0)
+    const avg = totals.length ? totals.reduce((a: number, b: number) => a + b, 0) / totals.length : 0
+    return { label: sub.name, value: Number(avg.toFixed(1)) }
+  })
+})
 
 const isSSS = computed(() => {
   if (!selectedClassId.value) return false
@@ -340,6 +360,18 @@ watch([selectedClassId, selectedSession, selectedTerm], () => {
         </select>
       </div>
     </div>
+
+    <!-- 3D Class Comparison (Babylon.js) -->
+    <section
+      v-if="broadsheet && !loading && !error && classSubjectAverages.length"
+      class="bg-white/95 rounded-2xl border-2 border-[#BAE6FD] p-5 sm:p-7 shadow-md no-print"
+    >
+      <div class="flex items-baseline justify-between gap-3 mb-6">
+        <h3 class="text-xs font-black uppercase tracking-[0.2em] text-slate-400">3D Class Averages by Subject</h3>
+        <span class="text-[11px] font-bold text-slate-400">Drag to rotate</span>
+      </div>
+      <BabylonBarChart :items="classSubjectAverages" :height="340" />
+    </section>
 
     <!-- Broadsheet Content Card -->
     <div class="bg-white/95 rounded-2xl border-2 border-[#BAE6FD] shadow-md overflow-hidden min-h-[500px]">

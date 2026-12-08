@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   ArrowLeft,
@@ -14,6 +14,9 @@ import {
   Printer
 } from 'lucide-vue-next'
 import api from '../../services/api'
+
+// Lazily loaded so Babylon.js only ships when the 3D radar is actually shown.
+const BabylonRadarChart = defineAsyncComponent(() => import('../../components/analytics/BabylonRadarChart.vue'))
 
 const route = useRoute()
 const studentId = route.params.studentId as string
@@ -199,6 +202,14 @@ const getPositionSuffix = (pos: number) => {
 const schoolWebsite = computed(() => data.value?.school?.website?.replace(/^https?:\/\//, '') || '')
 const formTeacherName = computed(() => data.value?.formTeacher?.displayName || `${data.value?.class?.name || 'Class'} Form Teacher`)
 const subjectRows = computed(() => data.value?.result?.perSubject || [])
+
+// 3D radar data: one axis per subject, using the subject total score.
+const radarItems = computed(() =>
+  subjectRows.value.map((sub: any) => ({
+    label: sub.subjectName,
+    value: Number(sub.total) || 0
+  }))
+)
 const isNurseryClass = computed(() => {
   const classLabel = `${data.value?.class?.level || ''} ${data.value?.class?.name || ''}`.toUpperCase()
   return classLabel.includes('NURSERY') || classLabel.includes('PRE-NUR')
@@ -240,6 +251,18 @@ onMounted(fetchData)
       >
         <Printer class="h-4 w-4 text-white" /> <span>Save PDF / Print</span>
       </button>
+    </div>
+
+    <!-- 3D Subject Performance Radar (Babylon.js) — screen only, never printed -->
+    <div
+      v-if="data && !loading && radarItems.length"
+      class="no-print rounded-3xl border border-slate-100 bg-white p-6 shadow-sm sm:p-8"
+    >
+      <div class="mb-6 flex items-baseline justify-between gap-3">
+        <h3 class="text-xs font-black uppercase tracking-[0.2em] text-slate-400">Subject Performance Radar</h3>
+        <span class="text-[11px] font-bold text-slate-400">Drag to rotate</span>
+      </div>
+      <BabylonRadarChart :items="radarItems" :height="380" />
     </div>
 
     <!-- Loading State -->
