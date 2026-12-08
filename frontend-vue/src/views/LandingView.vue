@@ -86,7 +86,7 @@ const features = [
 
       <!-- HERO / OVERVIEW -->
       <section class="relative overflow-hidden py-10 sm:py-16 lg:py-20">
-        <BabylonBackground class="pointer-events-none absolute inset-0" />
+        <BabylonBackground class="pointer-events-none absolute inset-0" variant="light" />
         <div class="relative z-10 mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 text-center">
 
           <div class="inline-flex items-center gap-2 rounded-full border border-amber-400 bg-white/95 px-4 py-1.5 shadow-sm">

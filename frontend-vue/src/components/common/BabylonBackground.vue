@@ -93,13 +93,15 @@ function buildParticles(target: Scene) {
   ps.maxEmitPower = 0
   ps.updateSpeed = 0.005
 
-  const alpha = light ? props.intensity * 0.7 : props.intensity
+  const alpha = light ? props.intensity * 0.9 : props.intensity
   ps.color1 = new Color4(0.01, 0.52, 0.78, alpha)
   ps.color2 = new Color4(0.96, 0.62, 0.04, alpha)
   ps.colorDead = new Color4(0, 0, 0, 0)
 
-  ps.minSize = light ? 0.18 : 0.12
-  ps.maxSize = light ? 0.4 : 0.3
+  // Sizes tuned so the field reads clearly on the pale Sky-Blue/Gold background
+  // (the previous values were barely perceptible).
+  ps.minSize = light ? 0.32 : 0.22
+  ps.maxSize = light ? 0.8 : 0.55
   ps.minLifeTime = 4
   ps.maxLifeTime = 8
   ps.emitRate = Math.max(1, props.particleCount / 6)

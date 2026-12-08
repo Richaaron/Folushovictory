@@ -56,7 +56,7 @@ const handleLogin = async () => {
 
 <template>
   <div class="relative min-h-screen bg-transparent flex flex-col justify-center py-6 px-4 sm:px-6 lg:px-8 text-[#0F172A] antialiased">
-    <BabylonBackground class="pointer-events-none absolute inset-0" />
+    <BabylonBackground class="pointer-events-none absolute inset-0" variant="light" />
 
     <!-- Top Back Link -->
     <div class="relative z-10 mx-auto w-full max-w-md mb-4 flex items-center justify-between">
