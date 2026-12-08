@@ -107,6 +107,19 @@
 
     </LinearLayout>
 
+    <!-- 3D Brand Emblem (Rajawali) -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="180dp"
+        android:background="@color/card_bg">
+
+        <org.rajawali3d.view.SurfaceView
+            android:id="@+id/brand3DView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+    </FrameLayout>
+
     <!-- Scrollable Content -->
     <ScrollView
         android:layout_width="match_parent"

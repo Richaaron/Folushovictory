@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { defineAsyncComponent, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Lock, User, Loader2, AlertCircle, Eye, EyeOff, ShieldCheck, ArrowLeft } from 'lucide-vue-next'
 
 import api from '../services/api'
 import { useAuthStore } from '../stores/authStore'
+
+// Loaded lazily so Babylon.js stays out of the main bundle.
+const BabylonBackground = defineAsyncComponent(() => import('../components/common/BabylonBackground.vue'))
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -52,10 +55,11 @@ const handleLogin = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-transparent flex flex-col justify-center py-6 px-4 sm:px-6 lg:px-8 text-[#0F172A] antialiased">
+  <div class="relative min-h-screen bg-transparent flex flex-col justify-center py-6 px-4 sm:px-6 lg:px-8 text-[#0F172A] antialiased">
+    <BabylonBackground class="pointer-events-none absolute inset-0" />
 
     <!-- Top Back Link -->
-    <div class="mx-auto w-full max-w-md mb-4 flex items-center justify-between">
+    <div class="relative z-10 mx-auto w-full max-w-md mb-4 flex items-center justify-between">
       <router-link to="/" class="inline-flex items-center gap-1.5 text-xs font-black text-[#0C4A6E] hover:text-amber-700 hover:underline transition-colors">
         <ArrowLeft class="w-4 h-4" />
         Return to Home
@@ -66,7 +70,7 @@ const handleLogin = async () => {
     </div>
 
     <!-- Login Container -->
-    <div class="mx-auto w-full max-w-md">
+    <div class="relative z-10 mx-auto w-full max-w-md">
 
       <!-- Main Login Card -->
       <div class="bg-white/95 backdrop-blur-md rounded-2xl border-2 border-[#BAE6FD] p-6 sm:p-8 shadow-xl">

@@ -21,6 +21,7 @@
     "cap:build": "npx cap build android"
   },
   "dependencies": {
+    "@babylonjs/core": "^9.38.1",
     "@capacitor/app": "^7.0.0",
     "@capacitor/network": "^7.0.0",
     "@capacitor/splash-screen": "^7.0.0",

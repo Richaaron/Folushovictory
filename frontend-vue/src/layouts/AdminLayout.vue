@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, defineAsyncComponent } from 'vue'
 import Navbar from '../components/common/Navbar.vue'
 import MobileBottomNav from '../components/common/MobileBottomNav.vue'
 import {
@@ -12,6 +12,8 @@ import {
   ChevronLeft,
   ChevronRight
 } from 'lucide-vue-next'
+
+const BabylonBackground = defineAsyncComponent(() => import('../components/common/BabylonBackground.vue'))
 
 const sidebarOpen = ref(true)
 
@@ -31,9 +33,10 @@ const menuItems = [
 
 <template>
   <div class="min-h-screen flex flex-col bg-transparent text-[#0F172A] antialiased">
+    <BabylonBackground class="pointer-events-none fixed inset-0 print:hidden" variant="light" :particle-count="120" :intensity="0.5" />
     <Navbar portal="Admin" username="Administrator" :menuItems="menuItems" :onToggleSidebar="toggleSidebar" />
 
-    <div class="flex-grow flex p-3 sm:p-5 lg:p-6 gap-5 max-w-7xl mx-auto w-full pb-24 lg:pb-6">
+    <div class="relative z-10 flex-grow flex p-3 sm:p-5 lg:p-6 gap-5 max-w-7xl mx-auto w-full pb-24 lg:pb-6">
       
       <!-- Collapsible Admin Sidebar (Desktop only) -->
       <aside

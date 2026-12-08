@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
 import { ShieldCheck, UserCheck, GraduationCap, Users, ArrowLeft } from 'lucide-vue-next'
+
+const BabylonBackground = defineAsyncComponent(() => import('../components/common/BabylonBackground.vue'))
 
 type PortalKey = 'admin' | 'teacher' | 'parent' | 'student'
 
@@ -53,8 +55,9 @@ const current = computed(() => portalMeta[portal.value])
 </script>
 
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-transparent px-4 py-8 sm:py-12">
-    <div class="w-full max-w-lg space-y-6">
+  <div class="relative min-h-screen flex items-center justify-center bg-transparent px-4 py-8 sm:py-12">
+    <BabylonBackground class="pointer-events-none absolute inset-0" />
+    <div class="relative z-10 w-full max-w-lg space-y-6">
       
       <!-- Recovery Card -->
       <div class="bg-white rounded-3xl border-2 border-[#BAE6FD] shadow-xl shadow-sky-900/10 p-6 sm:p-10 space-y-6">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import {
   Chart as ChartJS,
   Title,
@@ -13,6 +13,9 @@ import {
   LineElement
 } from 'chart.js'
 import { Bar, Pie } from 'vue-chartjs'
+
+// Lazily loaded so Babylon.js only ships when the 3D chart is actually shown.
+const BabylonBarChart = defineAsyncComponent(() => import('./BabylonBarChart.vue'))
 
 ChartJS.register(
   Title,
@@ -94,6 +97,14 @@ const histogramData = computed(() => {
   }
 })
 
+// 4. 3D subject averages — the same data as the bar chart, rendered with Babylon.js.
+const subjectAverages = computed(() =>
+  barData.value.labels.map((label, index) => ({
+    label,
+    value: barData.value.datasets[0].data[index] ?? 0
+  }))
+)
+
 const chartOptions = {
   responsive: true,
   maintainAspectRatio: false,
@@ -142,6 +153,15 @@ const chartOptions = {
       <div class="h-64">
         <Bar :data="histogramData" :options="chartOptions" />
       </div>
+    </div>
+
+    <!-- 3D Subject Averages (Babylon.js) -->
+    <div class="col-span-full academic-card rounded-[2.5rem] p-8 border border-slate-100 dark:border-slate-800">
+      <div class="flex items-baseline justify-between gap-3 mb-6">
+        <h3 class="text-xs font-black uppercase tracking-[0.2em] text-slate-400">3D Subject Averages</h3>
+        <span class="text-[11px] font-bold text-slate-400">Drag to rotate</span>
+      </div>
+      <BabylonBarChart :items="subjectAverages" :height="360" />
     </div>
   </div>
 </template>

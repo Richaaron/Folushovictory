@@ -71,6 +71,9 @@ dependencies {
     
     // Image Loading (Glide)
     implementation("com.github.bumptech.glide:glide:4.16.0")
+
+    // Rajawali 3D engine — native equivalent of the web frontend's three.js layer
+    implementation("org.rajawali3d:rajawali:1.2.1970")
     
     // RecyclerView
     implementation("androidx.recyclerview:recyclerview:1.3.1")

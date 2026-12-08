@@ -16,7 +16,9 @@ import androidx.recyclerview.widget.RecyclerView
 import com.folushovictory.schools.api.RetrofitClient
 import com.folushovictory.schools.models.ActivityLog
 import com.folushovictory.schools.models.ActivityLogsResponse
+import com.folushovictory.schools.render.Brand3DRenderer
 import kotlinx.coroutines.launch
+import org.rajawali3d.view.SurfaceView as RajawaliSurfaceView
 
 class DashboardFragment : Fragment() {
     private lateinit var tvActiveSession: TextView
@@ -62,6 +64,11 @@ class DashboardFragment : Fragment() {
         rvRecentActivity = view.findViewById(R.id.rvRecentActivity)
         alertsContainer = view.findViewById(R.id.alertsContainer)
         loadingOverlay = view.findViewById(R.id.loadingOverlay)
+
+        // Attach the Rajawali 3D emblem (a transparent surface blends with the card background).
+        val brand3DView = view.findViewById<RajawaliSurfaceView>(R.id.brand3DView)
+        brand3DView.setTransparent(true)
+        brand3DView.setSurfaceRenderer(Brand3DRenderer(requireContext()))
 
         rvRecentActivity.layoutManager = LinearLayoutManager(requireContext())
         recentActivityAdapter = RecentActivityAdapter(recentLogs)
