@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
-import { BookOpen, ClipboardList, Clock3, FileText, GraduationCap, KeyRound, Loader2, Send, Trophy, CheckCircle2, AlertCircle } from 'lucide-vue-next'
+import { BookOpen, Boxes, ClipboardList, Clock3, FileText, GraduationCap, KeyRound, Loader2, Send, Trophy, AlertCircle } from 'lucide-vue-next'
 import api from '../../services/api'
 
 // Lazily loaded so Babylon.js only ships when the 3D emblem is actually shown.
@@ -22,6 +22,10 @@ const pinError = ref('')
 const changingPin = ref(false)
 
 const activities = computed(() => dashboard.value?.activities || [])
+
+const openLab = (subject: any) => {
+  router.push({ name: 'student-lab', query: { subject: subject.id } })
+}
 
 const fetchDashboard = async () => {
   loading.value = true
@@ -240,23 +244,34 @@ onMounted(async () => {
             <p class="text-xs font-semibold text-slate-600">All registered curriculum subjects for your class</p>
           </div>
         </div>
-        <span class="text-xs font-black text-[#0C4A6E] bg-sky-100 border border-sky-300 px-3 py-1 rounded-full">
-          {{ dashboard.subjects.length }} Active
-        </span>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-black text-[#0C4A6E] bg-sky-100 border border-sky-300 px-3 py-1 rounded-full">
+            {{ dashboard.subjects.length }} Active
+          </span>
+          <router-link
+            :to="{ name: 'student-lab' }"
+            class="inline-flex items-center gap-1.5 rounded-full bg-sky-700 hover:bg-sky-800 text-white px-3 py-1.5 text-[11px] font-black uppercase tracking-wider transition-colors shadow-sm"
+          >
+            <Boxes class="h-3.5 w-3.5 text-white" />
+            3D Lab
+          </router-link>
+        </div>
       </div>
 
       <div v-if="dashboard.subjects.length" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <article 
+        <button 
           v-for="subject in dashboard.subjects" 
           :key="subject.id" 
-          class="rounded-xl border border-sky-200 bg-sky-50/50 p-4 flex items-center justify-between hover:bg-white hover:border-sky-400 hover:shadow-sm transition-all"
+          type="button"
+          @click="openLab(subject)"
+          class="rounded-xl border border-sky-200 bg-sky-50/50 p-4 flex items-center justify-between gap-2 text-left hover:bg-white hover:border-sky-400 hover:shadow-sm transition-all"
         >
-          <div>
-            <h3 class="text-sm font-black text-slate-900">{{ subject.name }}</h3>
+          <div class="min-w-0">
+            <h3 class="text-sm font-black text-slate-900 truncate">{{ subject.name }}</h3>
             <p class="text-xs font-semibold text-slate-600 mt-0.5">{{ subject.level }} Curriculum</p>
           </div>
-          <CheckCircle2 class="h-5 w-5 text-emerald-600 shrink-0" />
-        </article>
+          <Boxes class="h-5 w-5 text-sky-700 shrink-0" />
+        </button>
       </div>
       <p v-else class="text-sm font-semibold text-slate-600 py-6 text-center">
         No subjects have been configured for your class level yet.

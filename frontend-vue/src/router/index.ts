@@ -147,6 +147,11 @@ const router = createRouter({
           path: '',
           name: 'student-dashboard',
           component: () => import('../views/student/StudentDashboard.vue')
+        },
+        {
+          path: 'lab',
+          name: 'student-lab',
+          component: () => import('../views/student/SubjectLabView.vue')
         }
       ]
     }
