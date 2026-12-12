@@ -1,4 +1,5 @@
 import { isStudentEligibleForSubject } from "./subjectEligibility.js";
+import { normalizeLevel } from "./subjectAliases.js";
 
 export function gradeForTotal(total, scale) {
   const grades = Array.isArray(scale?.grades) ? scale.grades : [];
@@ -203,5 +204,97 @@ export function traitSheet({ students, subjects, scoresByKey, level }) {
   });
 
   return { subjects, students: rows };
+}
+
+/**
+ * Builds a teacher/principal performance remark from a student's computed
+ * broadsheet row (which carries `average`). Used both as the report-card
+ * fallback and by the form-teacher "auto-generate remarks" action so a teacher
+ * never has to type a remark for every student by hand.
+ */
+export function generatedPerformanceRemarks(result, level) {
+  const average = Number(result?.average);
+  const isNursery = normalizeLevel(level || '') === 'Nursery';
+
+  if (!Number.isFinite(average) || average <= 0) {
+    return {
+      teacherRemark: "Performance remark will be available when the student's scores have been completed.",
+      principalRemark: "Academic performance is awaiting complete score entry and verification."
+    };
+  }
+
+  if (isNursery) {
+    if (average >= 80) return {
+      teacherRemark: "An outstanding performance! This child is doing wonderfully and shows excellent understanding.",
+      principalRemark: "A brilliant result. This young learner is highly commended for excellent academic performance."
+    };
+    if (average >= 70) return {
+      teacherRemark: "A very good performance. This child is making great progress and should keep up the great work!",
+      principalRemark: "A commendable result. The child is encouraged to keep up the great effort."
+    };
+    if (average >= 60) return {
+      teacherRemark: "A good performance. This child is doing well and can improve even further with consistent effort.",
+      principalRemark: "A good result. More consistent practice and engagement will help this child excel."
+    };
+    if (average >= 50) return {
+      teacherRemark: "A fair performance. This child needs more attention, practice, and encouragement at home.",
+      principalRemark: "A satisfactory result. The child is advised to spend more time practicing and learning."
+    };
+    if (average >= 40) return {
+      teacherRemark: "Below expectation. More dedicated engagement, guided practice, and parental support is encouraged.",
+      principalRemark: "The child requires closer guidance and support to improve academic performance."
+    };
+    return {
+      teacherRemark: "This child needs urgent support. Please work closely with the teacher to provide extra help and encouragement.",
+      principalRemark: "Urgent academic support is required. The child will benefit greatly from close guidance and parental involvement."
+    };
+  }
+
+  if (average >= 90) {
+    return {
+      teacherRemark: "An outstanding performance. The student has shown excellent mastery and should keep up this exceptional standard.",
+      principalRemark: "A distinguished result. The student is highly commended for excellent academic performance."
+    };
+  }
+
+  if (average >= 80) {
+    return {
+      teacherRemark: "An excellent result. The student is focused, consistent, and should maintain this impressive performance.",
+      principalRemark: "A very commendable performance. The student should continue with the same level of commitment."
+    };
+  }
+
+  if (average >= 70) {
+    return {
+      teacherRemark: "A very good performance. The student has done well and can achieve even more with steady effort.",
+      principalRemark: "A strong result. The student is encouraged to work harder for greater excellence."
+    };
+  }
+
+  if (average >= 60) {
+    return {
+      teacherRemark: "A good performance. The student should pay closer attention to weaker subjects and keep improving.",
+      principalRemark: "A good result. More consistent study will help the student reach a higher standard."
+    };
+  }
+
+  if (average >= 50) {
+    return {
+      teacherRemark: "A fair performance. The student needs more concentration, regular practice, and closer supervision.",
+      principalRemark: "A satisfactory result, but there is clear room for improvement through greater effort."
+    };
+  }
+
+  if (average >= 40) {
+    return {
+      teacherRemark: "Performance is below expectation. The student should revise regularly and seek help in difficult subjects.",
+      principalRemark: "The student is advised to improve study habits and work closely with teachers for better results."
+    };
+  }
+
+  return {
+    teacherRemark: "Performance requires urgent improvement. The student needs serious attention, guided study, and consistent practice.",
+    principalRemark: "This result calls for urgent academic support. The student should be closely guided for improvement."
+  };
 }
 

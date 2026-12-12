@@ -17,7 +17,8 @@ import {
   Sliders,
   X,
   ChevronDown,
-  Activity
+  Activity,
+  Sparkles
 } from 'lucide-vue-next'
 import api from '../../services/api'
 import SubjectManagementModal from '../../components/SubjectManagementModal.vue'
@@ -38,6 +39,8 @@ const error = ref('')
 const success = ref(false)
 const releaseMessage = ref('')
 const releaseError = ref('')
+const generating = ref(false)
+const generateMessage = ref('')
 
 const session = ref(String(route.query.session || ''))
 const term = ref(String(route.query.term || ''))
@@ -285,6 +288,49 @@ const saveAllRemarks = async () => {
   }
 }
 
+const generateRemarks = async () => {
+  if (!students.value.length) return
+  const pendingCount = students.value.filter(s => !String(s.remark || '').trim()).length
+  const overwrite = pendingCount === 0
+  const confirmMsg = overwrite
+    ? `Every student already has a remark. Regenerate and overwrite remarks for all ${students.value.length} students based on their ${term.value} term performance?`
+    : `Auto-generate remarks for the ${pendingCount} student(s) who don't have one yet, based on their ${term.value} term performance?`
+  if (!confirm(confirmMsg)) return
+
+  generating.value = true
+  error.value = ''
+  generateMessage.value = ''
+  try {
+    const { data } = await api.post(`/api/teacher/classes/${classId}/remarks/auto`, {
+      session: session.value,
+      term: term.value,
+      overwrite
+    })
+    const generatedMap = new Map(
+      (data.generated || []).map((g: any) => [String(g.studentId).toLowerCase(), g.remark])
+    )
+    students.value.forEach((s: any) => {
+      const key = String(s.studentId).toLowerCase()
+      if (generatedMap.has(key)) s.remark = generatedMap.get(key)
+    })
+    const count = data.generated?.length || 0
+    const skippedList: any[] = data.skipped || []
+    const noDataCount = skippedList.filter((s) => s.reason === 'no performance data yet').length
+    const parts: string[] = []
+    if (count) parts.push(`Generated remarks for ${count} student${count === 1 ? '' : 's'}`)
+    if (noDataCount) parts.push(`${noDataCount} skipped (no scores yet)`)
+    generateMessage.value = parts.length
+      ? `${parts.join(' · ')}. Review and save when ready.`
+      : 'Nothing to generate — every student already has a remark or no scores yet.'
+    window.setTimeout(() => { generateMessage.value = '' }, 6000)
+  } catch (err: any) {
+    console.error('Error generating remarks:', err)
+    error.value = err.response?.data?.error || err.message || 'Failed to generate remarks'
+  } finally {
+    generating.value = false
+  }
+}
+
 const psychomotorFilledCount = (student: any) =>
   psychomotorSkills.filter((skill) => {
     const value = student.psychomotor?.[skill.key]
@@ -371,6 +417,7 @@ onMounted(async () => {
     <!-- Alerts -->
     <div v-if="releaseMessage" class="fm-alert fm-alert-success">{{ releaseMessage }}</div>
     <div v-if="releaseError" class="fm-alert fm-alert-error">{{ releaseError }}</div>
+    <div v-if="generateMessage" class="fm-alert fm-alert-info">{{ generateMessage }}</div>
 
     <!-- Toolbar -->
     <div class="fm-card">
@@ -478,13 +525,20 @@ onMounted(async () => {
       <div class="fm-card-head fm-head-row">
         <div>
           <h2 class="fm-card-title">Students &amp; Remarks</h2>
-          <p class="fm-card-desc">Write a form teacher's remark for each student, then publish the result.</p>
+          <p class="fm-card-desc">Remarks are generated automatically from each student's performance. Review, adjust if needed, then publish.</p>
         </div>
-        <button class="fm-btn fm-btn-primary fm-desktop-only" @click="saveAllRemarks" :disabled="saving">
-          <Loader2 v-if="saving" class="w-4 h-4 animate-spin" />
-          <Save v-else class="w-4 h-4" />
-          {{ saving ? 'Saving...' : 'Save Remarks' }}
-        </button>
+        <div class="fm-head-actions">
+          <button class="fm-btn fm-btn-secondary" @click="generateRemarks" :disabled="generating || !students.length">
+            <Loader2 v-if="generating" class="w-4 h-4 animate-spin" />
+            <Sparkles v-else class="w-4 h-4" />
+            {{ generating ? 'Generating...' : 'Auto-generate' }}
+          </button>
+          <button class="fm-btn fm-btn-primary fm-desktop-only" @click="saveAllRemarks" :disabled="saving">
+            <Loader2 v-if="saving" class="w-4 h-4 animate-spin" />
+            <Save v-else class="w-4 h-4" />
+            {{ saving ? 'Saving...' : 'Save Remarks' }}
+          </button>
+        </div>
       </div>
 
       <div v-if="loading" class="fm-empty">
@@ -864,6 +918,12 @@ onMounted(async () => {
   justify-content: space-between;
   gap: 12px;
 }
+.fm-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
 .fm-card-title {
   font-size: 15px;
   font-weight: 700;
@@ -885,6 +945,7 @@ onMounted(async () => {
 }
 .fm-alert-success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
 .fm-alert-error { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.fm-alert-info { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
 
 /* Toolbar */
 .fm-toolbar {

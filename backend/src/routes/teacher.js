@@ -20,6 +20,8 @@ import { sendResultReleasedEmail } from "../services/email.js";
 import { logActivity } from "../services/activityLog.js";
 import { isReligiousStudiesAlias, normalizeLevel, RELIGIOUS_STUDIES_NAME } from "../subjectAliases.js";
 import { isSubjectAvailableForClass, isStudentEligibleForSubject, getSubjectCategory } from "../subjectEligibility.js";
+import { generatedPerformanceRemarks } from "../compute.js";
+import { buildClassPerformanceRows } from "../services/classPerformance.js";
 import { SafeDatabase } from "../firestore-utils/index.js";
 
 export const teacherRouter = express.Router();
@@ -644,6 +646,82 @@ teacherRouter.post(
       resourceId: String(studentId)
     }).catch((error) => console.error("Activity log failed:", error));
     return res.json({ ok: true });
+  })
+);
+
+teacherRouter.post(
+  "/classes/:classId/remarks/auto",
+  asyncHandler(async (req, res) => {
+    const { classId } = req.params;
+    const { session: rawSession, term: rawTerm, overwrite } = req.body || {};
+
+    const cls = await getClassById(classId);
+    if (!cls) return res.status(404).json({ error: "Class not found" });
+    const isFormTeacher = cls.formTeacherUsername === req.user.username;
+    if (!isFormTeacher && req.user.role !== Roles.ADMIN) {
+      return res.status(403).json({ error: "Only the form teacher can generate remarks" });
+    }
+
+    let session = String(rawSession || "").trim();
+    let term = String(rawTerm || "").trim();
+    if (!session || !term) {
+      const schoolSettings = await getSchoolSettings();
+      session = session || String(schoolSettings?.currentSession || "").trim();
+      term = term || String(schoolSettings?.currentTerm || "").trim();
+    }
+    if (!session || !term) return res.status(400).json({ error: "Missing session/term" });
+
+    const students = await listStudentsForSessionClass(classId, session, term);
+    if (!students.length) return res.json({ ok: true, session, term, generated: [], skipped: [], total: 0 });
+
+    const studentIds = students.map((s) => String(s.studentId || "")).filter(Boolean);
+    const [existingRemarks, rows] = await Promise.all([
+      listRemarksForStudents({ session, term, studentIds }),
+      buildClassPerformanceRows({ cls, session, term })
+    ]);
+
+    const existingMap = new Map(
+      existingRemarks.map((r) => [String(r.studentId || "").toLowerCase(), String(r.teacherRemark || "").trim()])
+    );
+    const performanceMap = new Map(rows.map((r) => [String(r.studentId || "").toLowerCase(), r]));
+
+    const generated = [];
+    const skipped = [];
+    for (const student of students) {
+      const studentId = String(student.studentId || "");
+      if (!studentId) continue;
+      const key = studentId.toLowerCase();
+      const current = existingMap.get(key) || "";
+      if (current && !overwrite) {
+        skipped.push({ studentId, reason: "remark already exists" });
+        continue;
+      }
+      const row = performanceMap.get(key);
+      if (!row || !(Number(row.average) > 0)) {
+        skipped.push({ studentId, reason: "no performance data yet" });
+        continue;
+      }
+      const { teacherRemark } = generatedPerformanceRemarks(row, cls.level);
+      await setTeacherRemark({
+        session,
+        term,
+        studentId,
+        teacherRemark,
+        setBy: req.user.username
+      });
+      generated.push({ studentId, remark: teacherRemark });
+    }
+
+    void logActivity({
+      actor: req.user.username,
+      role: req.user.role,
+      action: "Auto-generated teacher remarks",
+      details: { session, term, classId: String(classId), generated: generated.length, skipped: skipped.length },
+      resourceType: "teacher-remark",
+      resourceId: String(classId)
+    }).catch((error) => console.error("Activity log failed:", error));
+
+    return res.json({ ok: true, session, term, generated, skipped, total: students.length });
   })
 );
 
