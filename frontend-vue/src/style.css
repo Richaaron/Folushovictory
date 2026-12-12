@@ -778,6 +778,10 @@ html.dark [class*="bg-[#E0F2FE]"],
 html.dark [class*="bg-[#BAE6FD]"],
 html.dark [class*="bg-[#FAF8F5]"],
 html.dark [class*="bg-[#1B2A4A]"],
+/* The light theme force-whitens bg-slate-900/950 panels (see the light block
+   above); re-darken them here or their write-ups stay light text on white. */
+html.dark div[class*="bg-slate-950"]:not([class*="inset-0"]):not([class*="backdrop-"]),
+html.dark div[class*="bg-slate-900"]:not([class*="inset-0"]):not([class*="backdrop-"]),
 html.dark [class*="bg-[#0f172a]"],
 html.dark [class*="bg-[#0a0e27]"],
 html.dark [class*="bg-slate-200"],
@@ -906,4 +910,41 @@ html.dark ::-webkit-scrollbar-thumb {
 }
 html.dark ::-webkit-scrollbar-thumb:hover {
   background: #47597C;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   REPORT CARD — DARK-MODE SAFETY NET
+   The student report card is a printable document: it must keep its
+   light paper palette and dark ink even when the app is in dark mode,
+   otherwise the marks grid, remarks and details wash out to invisible.
+   These selectors carry enough specificity to win over the global
+   `html.dark ...` overrides above.
+═════════════════════════════════════════════════════════ */
+html.dark .report-card {
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
+  border-color: #e2e8f0 !important;
+  color: #172033 !important;
+}
+html.dark .report-card section {
+  background: transparent !important;
+}
+html.dark .report-card table {
+  background: transparent !important;
+}
+html.dark .report-card td {
+  color: #334155 !important;
+  border-bottom-color: #e2e8f0 !important;
+}
+html.dark .report-card .subject-name,
+html.dark .report-card .total-cell {
+  color: #0f172a !important;
+}
+html.dark .report-card tbody tr:nth-child(even) {
+  background: #f8fafc !important;
+}
+html.dark .report-card tbody tr:hover td {
+  background: transparent !important;
+}
+html.dark .report-card strong {
+  color: inherit !important;
 }
