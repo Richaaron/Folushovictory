@@ -6,8 +6,6 @@ import {
   Save, 
   Loader2, 
   AlertCircle,
-  Users,
-  MessageSquare,
   FileText,
   Send,
   Printer,
@@ -17,7 +15,8 @@ import {
   Trash2,
   BookOpen,
   Sliders,
-  X
+  X,
+  ChevronDown
 } from 'lucide-vue-next'
 import api from '../../services/api'
 import SubjectManagementModal from '../../components/SubjectManagementModal.vue'
@@ -52,6 +51,7 @@ const showAddModal = ref(false)
 const showEditModal = ref(false)
 const showSubjectModal = ref(false)
 const showEnrollmentMatrixModal = ref(false)
+const actionsMenuOpen = ref(false)
 const editingStudent = ref<any>(null)
 const editedStudent = ref({
   firstName: '',
@@ -392,34 +392,54 @@ onMounted(async () => {
             </select>
           </div>
           <button
-            class="fm-btn fm-btn-secondary"
-            @click="router.push({ name: 'bulk-reports', params: { classId }, query: { session, term } })"
-          >
-            <Printer class="w-4 h-4" /> Bulk Reports
-          </button>
-          <button
-            class="fm-btn fm-btn-secondary"
-            @click="router.push({ name: 'teacher-broadsheet', params: { classId }, query: { className, session, term } })"
-          >
-            <BarChart3 class="w-4 h-4" /> Broadsheet
-          </button>
-          <button
             v-if="canAddStudents && isCurrentSession"
             class="fm-btn fm-btn-primary"
             @click="openAddStudentModal"
           >
             <UserPlus class="w-4 h-4" /> Add Student
           </button>
-          <button
-            class="fm-btn fm-btn-secondary"
-            @click="showEnrollmentMatrixModal = true"
-            title="Manage which students are enrolled in which subjects"
-          >
-            <Sliders class="w-4 h-4" /> Subject Enrollment
-          </button>
-          <button class="fm-btn fm-btn-secondary" @click="showSubjectModal = true">
-            <BookOpen class="w-4 h-4" /> Subjects
-          </button>
+
+          <div class="fm-menu-wrap">
+            <button
+              class="fm-btn fm-btn-secondary"
+              @click="actionsMenuOpen = !actionsMenuOpen"
+              aria-haspopup="menu"
+              :aria-expanded="actionsMenuOpen"
+            >
+              More <ChevronDown class="w-4 h-4" />
+            </button>
+            <div v-if="actionsMenuOpen" class="fm-menu-scrim" @click="actionsMenuOpen = false"></div>
+            <div v-if="actionsMenuOpen" class="fm-menu" role="menu">
+              <button
+                class="fm-menu-item"
+                role="menuitem"
+                @click="actionsMenuOpen = false; router.push({ name: 'bulk-reports', params: { classId }, query: { session, term } })"
+              >
+                <Printer class="w-4 h-4" /> Bulk Reports
+              </button>
+              <button
+                class="fm-menu-item"
+                role="menuitem"
+                @click="actionsMenuOpen = false; router.push({ name: 'teacher-broadsheet', params: { classId }, query: { className, session, term } })"
+              >
+                <BarChart3 class="w-4 h-4" /> Broadsheet
+              </button>
+              <button
+                class="fm-menu-item"
+                role="menuitem"
+                @click="actionsMenuOpen = false; showEnrollmentMatrixModal = true"
+              >
+                <Sliders class="w-4 h-4" /> Subject Enrollment
+              </button>
+              <button
+                class="fm-menu-item"
+                role="menuitem"
+                @click="actionsMenuOpen = false; showSubjectModal = true"
+              >
+                <BookOpen class="w-4 h-4" /> Subjects
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -427,25 +447,16 @@ onMounted(async () => {
     <!-- Stats -->
     <div class="fm-stats">
       <div class="fm-stat">
-        <Users class="w-5 h-5 fm-stat-icon" />
-        <div>
-          <p class="fm-stat-label">Total Students</p>
-          <p class="fm-stat-value">{{ students.length }}</p>
-        </div>
+        <p class="fm-stat-value">{{ students.length }}</p>
+        <p class="fm-stat-label">Students</p>
       </div>
       <div class="fm-stat">
-        <MessageSquare class="w-5 h-5 fm-stat-icon" />
-        <div>
-          <p class="fm-stat-label">Remarks Pending</p>
-          <p class="fm-stat-value">{{ students.filter(s => !s.remark).length }}</p>
-        </div>
+        <p class="fm-stat-value">{{ students.filter(s => !s.remark).length }}</p>
+        <p class="fm-stat-label">Pending</p>
       </div>
       <div class="fm-stat">
-        <FileText class="w-5 h-5 fm-stat-icon" />
-        <div>
-          <p class="fm-stat-label">Results Released</p>
-          <p class="fm-stat-value">{{ students.filter(s => s.released).length }}</p>
-        </div>
+        <p class="fm-stat-value">{{ students.filter(s => s.released).length }}</p>
+        <p class="fm-stat-label">Released</p>
       </div>
     </div>
 
@@ -982,24 +993,56 @@ onMounted(async () => {
 /* Stats */
 .fm-stats {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-}
-@media (min-width: 640px) {
-  .fm-stats { grid-template-columns: repeat(3, 1fr); }
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
 }
 .fm-stat {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
 }
 .fm-stat-icon { color: #0369a1; flex: none; }
 .fm-stat-label { font-size: 12px; font-weight: 600; color: #64748b; }
-.fm-stat-value { font-size: 22px; font-weight: 700; color: #0f172a; }
+.fm-stat-value { font-size: 20px; font-weight: 700; color: #0f172a; line-height: 1.1; }
+
+/* Overflow actions menu */
+.fm-menu-wrap { position: relative; }
+.fm-menu-scrim { position: fixed; inset: 0; z-index: 40; }
+.fm-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 50;
+  min-width: 210px;
+  padding: 6px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fm-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.fm-menu-item:hover { background: #f1f5f9; }
 
 /* Empty / loading */
 .fm-empty {
