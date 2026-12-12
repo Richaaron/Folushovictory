@@ -526,7 +526,11 @@ teacherRouter.post(
       const ca2 = Number(s.ca2 || 0);
       const exam = Number(s.exam || 0);
       if (!studentId) throw Object.assign(new Error("Missing studentId"), { statusCode: 400 });
-      
+
+      if ([ca1, ca2, exam].some((n) => !Number.isFinite(n) || n < 0)) {
+        throw Object.assign(new Error("Scores must be non-negative numbers"), { statusCode: 400 });
+      }
+
       if (isNursery) {
         if (ca1 > 0 || ca2 > 0) throw Object.assign(new Error("Nursery classes do not have CA scores"), { statusCode: 400 });
         if (exam > subjectMaxScore) throw Object.assign(new Error(`Exam score cannot exceed ${subjectMaxScore}`), { statusCode: 400 });

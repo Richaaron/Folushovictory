@@ -25,7 +25,6 @@
       }
     ],
     "certificateFile": "electron/assets/cert.pfx",
-    "certificatePassword": "buildit2026",
     "certificateSubjectName": "Build IT",
     "sign": null
   },

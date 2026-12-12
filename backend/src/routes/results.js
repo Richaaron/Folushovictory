@@ -19,6 +19,29 @@ export const resultsRouter = express.Router();
 
 resultsRouter.use(authRequired);
 
+function feeStatusForStudent(student) {
+  const rawStatus = String(student.feeStatus || student.paymentStatus || "").trim().toLowerCase();
+  const balance = Number(
+    student.feeBalance ??
+    student.balanceDue ??
+    student.outstandingBalance ??
+    student.amountOwed ??
+    0
+  );
+  const explicitlyOwing =
+    student.owesFees === true ||
+    student.feesOwed === true ||
+    student.feesCleared === false ||
+    ["owing", "owed", "unpaid", "pending", "outstanding", "balance"].includes(rawStatus);
+  const owesFees = explicitlyOwing || (Number.isFinite(balance) && balance > 0);
+
+  return {
+    owesFees,
+    label: owesFees ? "Owing Fees" : "Fees Cleared",
+    amount: Number.isFinite(balance) ? balance : 0
+  };
+}
+
 async function canAccessClassReports(req, cls) {
   if (req.user.role === Roles.ADMIN) return true;
   if (req.user.role !== Roles.TEACHER) return false;
@@ -147,10 +170,16 @@ async function buildStudentReport({ student, cls, session, term }) {
     };
 
     if (cumulative.previousTerms.length > 0 && row) {
-      const allTotals = [...cumulative.previousTerms.filter((r) => r.total !== undefined).map((r) => r.total), row.total];
-      if (allTotals.length > 0) {
-        cumulative.sessionTotal = allTotals.reduce((a, b) => a + b, 0);
-        cumulative.sessionAverage = (cumulative.sessionTotal / allTotals.length).toFixed(2);
+      // Average the normalized per-term percentages, not the raw subject totals,
+      // so the session figure is a comparable 0-100 percentage.
+      const termAverages = [
+        ...cumulative.previousTerms.map((r) => Number(r.average) || 0),
+        Number(row.average) || 0
+      ];
+      if (termAverages.length > 0) {
+        const sum = termAverages.reduce((a, b) => a + b, 0);
+        cumulative.sessionTotal = Number(sum.toFixed(2));
+        cumulative.sessionAverage = Number((sum / termAverages.length).toFixed(2));
       }
     }
   }

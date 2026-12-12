@@ -21,6 +21,10 @@ __pycache__
 serviceAccountKey.json
 *serviceAccountKey*.json
 
+# Code-signing certificates — never commit
+*.pfx
+frontend-vue/electron/assets/cert.pfx
+
 frontend-vue/firebase-service-account.json
 backend/serviceAccountKey.json
 
