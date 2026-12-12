@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, computed, defineAsyncComponent } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { 
   Users, 
@@ -15,9 +15,6 @@ import {
   Sparkles
 } from 'lucide-vue-next'
 import api from '../../services/api'
-
-// Lazily loaded so Babylon.js only ships when the 3D emblem is actually shown.
-const BabylonEmblem = defineAsyncComponent(() => import('../../components/common/BabylonEmblem.vue'))
 
 const router = useRouter()
 
@@ -161,8 +158,6 @@ onMounted(async () => {
           <span class="text-xs sm:text-sm font-black text-[#0C4A6E] block">{{ activeTermLabel }}</span>
         </div>
       </div>
-
-      <BabylonEmblem variant="admin" label="Admin" :height="120" class="hidden md:block w-44 shrink-0" />
     </div>
 
     <!-- Stat Cards Grid (2 cols on phone, 4 on desktop) -->

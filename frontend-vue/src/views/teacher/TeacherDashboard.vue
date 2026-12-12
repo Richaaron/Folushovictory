@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, computed, defineAsyncComponent } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { 
   BookOpen, 
@@ -13,9 +13,6 @@ import {
 } from 'lucide-vue-next'
 import { useAuthStore } from '../../stores/authStore'
 import api from '../../services/api'
-
-// Lazily loaded so Babylon.js only ships when the 3D emblem is actually shown.
-const BabylonEmblem = defineAsyncComponent(() => import('../../components/common/BabylonEmblem.vue'))
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -121,8 +118,6 @@ onMounted(fetchData)
             <span>Settings</span>
           </router-link>
         </div>
-
-        <BabylonEmblem variant="teacher" label="Faculty" :height="120" class="hidden lg:block w-44 shrink-0" />
       </div>
 
       <!-- Quick Metrics Row -->

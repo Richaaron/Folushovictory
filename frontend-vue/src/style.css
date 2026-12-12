@@ -42,12 +42,12 @@
   --text-muted: #334155; /* Dark Slate */
   --text-inverse: #FFFFFF;
 
-  /* Borders & Shadows */
-  --border-card: #BAE6FD;
+  /* Borders & Shadows (kept minimal / flat) */
+  --border-card: #E2E8F0;
   --border-focus: #0284C7;
-  --shadow-sm: 0 1px 3px 0 rgba(2, 132, 199, 0.08), 0 1px 2px -1px rgba(217, 119, 6, 0.06);
-  --shadow-md: 0 4px 10px -1px rgba(2, 132, 199, 0.12), 0 2px 4px -2px rgba(217, 119, 6, 0.08);
-  --shadow-lg: 0 10px 20px -3px rgba(2, 132, 199, 0.15), 0 4px 8px -4px rgba(217, 119, 6, 0.10);
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
 }
 
 /* ════════════════════════════════════════════════════════════════
@@ -57,15 +57,8 @@ html, body {
   min-height: 100vh;
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   color: var(--text-body);
-  background-color: #E0F2FE;
-  background-image: 
-    radial-gradient(circle at 10% 8%, rgba(2, 132, 199, 0.24) 0%, transparent 40%),
-    radial-gradient(circle at 92% 10%, rgba(245, 158, 11, 0.24) 0%, transparent 45%),
-    radial-gradient(circle at 85% 85%, rgba(2, 132, 199, 0.20) 0%, transparent 42%),
-    radial-gradient(circle at 12% 88%, rgba(217, 119, 6, 0.20) 0%, transparent 42%),
-    radial-gradient(ellipse 65% 45% at 50% 50%, rgba(254, 243, 199, 0.35) 0%, transparent 70%),
-    linear-gradient(145deg, #BAE6FD 0%, #E0F2FE 30%, #FEF9C3 68%, #E0F2FE 100%);
-  background-attachment: fixed;
+  background-color: #F1F5F9;
+  background-image: none;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -91,10 +84,10 @@ p, span, label,
 }
 
 .gradient-text {
-  background: linear-gradient(135deg, #0369A1 0%, #D97706 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  font-weight: 900;
+  color: var(--brand-sky-dark);
+  font-weight: 800;
+  background: none;
+  -webkit-text-fill-color: currentColor;
 }
 
 /* Minimum legible font sizes for small tags/captions */
@@ -119,17 +112,17 @@ div[class*="bg-slate-900"]:not([class*="inset-0"]):not([class*="backdrop-"]),
 div[class*="bg-[#0f172a]"]:not([class*="inset-0"]):not([class*="backdrop-"]),
 div[class*="bg-[#0a0e27]"]:not([class*="inset-0"]):not([class*="backdrop-"]) {
   background-color: #FFFFFF !important;
-  border: 1.5px solid var(--border-card) !important;
-  border-radius: 16px !important;
-  box-shadow: var(--shadow-sm) !important;
+  border: 1px solid var(--border-card) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
   color: var(--text-body) !important;
 }
 
 .glass-card:hover,
 .parchment-card:hover,
 .academic-card:hover {
-  box-shadow: var(--shadow-md) !important;
-  border-color: #7DD3FC !important;
+  box-shadow: none !important;
+  border-color: #CBD5E1 !important;
 }
 
 /* Modal Backdrops & Overlays (Deep Translucent Scrim) */
@@ -272,52 +265,52 @@ button:not([class*="bg-"]) * {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.75rem 1.25rem;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%) !important;
+  padding: 0.625rem 1rem;
+  border-radius: 8px;
+  background: var(--brand-sky) !important;
   color: #FFFFFF !important;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 0.875rem;
   border: none !important;
   cursor: pointer;
-  transition: all 0.15s ease;
-  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.3);
+  transition: background-color 0.15s ease;
+  box-shadow: none !important;
   text-decoration: none;
 }
 
 .neon-btn:hover,
 .chalkboard-btn:hover {
-  background: linear-gradient(135deg, #0369A1 0%, #075985 100%) !important;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(2, 132, 199, 0.4);
+  background: var(--brand-sky-hover) !important;
+  transform: none;
+  box-shadow: none !important;
 }
 
 .neon-btn-purple,
 .chalkboard-btn-gold {
-  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%) !important;
+  background: var(--brand-gold) !important;
   color: #FFFFFF !important;
-  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.3);
+  box-shadow: none !important;
 }
 
 .neon-btn-purple:hover,
 .chalkboard-btn-gold:hover {
-  background: linear-gradient(135deg, #D97706 0%, #B45309 100%) !important;
-  box-shadow: 0 4px 10px rgba(217, 119, 6, 0.4);
+  background: var(--brand-gold-hover) !important;
+  box-shadow: none !important;
 }
 
 .neon-btn-cyan {
-  background: linear-gradient(135deg, #10B981 0%, #059669 100%) !important;
+  background: var(--brand-green) !important;
   color: #FFFFFF !important;
 }
 
 .neon-btn-cyan:hover {
-  background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+  background: var(--brand-green-hover) !important;
 }
 
 .neon-btn-outline {
   background-color: #FFFFFF !important;
   color: var(--brand-sky) !important;
-  border: 2px solid var(--brand-sky) !important;
+  border: 1px solid var(--brand-sky) !important;
   box-shadow: none !important;
 }
 
@@ -375,8 +368,8 @@ input[type="number"] {
   width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  border-radius: 12px;
-  border: 1.5px solid var(--border-card);
+  border-radius: 10px;
+  border: 1px solid var(--border-card);
   background: #FFFFFF;
 }
 
@@ -390,34 +383,42 @@ table,
 
 thead tr,
 th {
-  background-color: #E0F2FE !important;
-  color: #0C4A6E !important;
-  font-weight: 800;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: 0.75rem 1rem;
-  border-bottom: 2px solid #BAE6FD !important;
+  background-color: #F8FAFC !important;
+  color: #334155 !important;
+  font-weight: 600;
+  font-size: 0.8125rem;
+  padding: 0.625rem 0.875rem;
+  border-bottom: 1px solid #E2E8F0 !important;
   white-space: nowrap;
 }
 
 td {
-  padding: 0.75rem 1rem;
+  padding: 0.625rem 0.875rem;
   border-bottom: 1px solid #E2E8F0 !important;
   color: var(--text-body) !important;
   font-size: 0.875rem;
 }
 
 tr:hover td {
-  background-color: #F0F9FF !important;
+  background-color: #F8FAFC !important;
 }
 
-/* Clean legacy borders */
+/* Clean legacy borders → single neutral 1px line */
 [class*="border-[#C9A84C]"],
+[class*="border"][class*="BAE6FD"],
+[class*="border-sky-100"],
+[class*="border-sky-200"],
 [class*="border-slate-800"],
 [class*="border-slate-700"],
 [class*="border-slate-900"] {
-  border-color: #BAE6FD !important;
+  border-color: #E2E8F0 !important;
+}
+
+[class*="border-2"],
+[class*="border-b-2"],
+[class*="border-t-2"],
+[class*="border-y-2"] {
+  border-width: 1px !important;
 }
 
 .floating-math,
@@ -426,6 +427,70 @@ tr:hover td {
 .particle {
   display: none !important;
 }
+
+/* ════════════════════════════════════════════════════════════════
+   GLOBAL SIMPLIFICATION
+   Flat, plain surfaces across the whole system: no decorative shadows,
+   no gradient fills, lighter rounding and calmer letter-spacing.
+═════════════════════════════════════════════════════════ */
+/* Remove decorative drop shadows */
+[class*="shadow-"] {
+  box-shadow: none !important;
+}
+
+/* Remove frosted-glass blur (modal scrims keep a light blur via the rule above) */
+[class*="backdrop-blur"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Fill gradient buttons/banners with a single solid brand colour */
+[class*="bg-gradient-to"][class*="from-sky-6"],
+[class*="bg-gradient-to"][class*="from-sky-7"],
+[class*="bg-gradient-to"][class*="from-sky-8"],
+[class*="bg-gradient-to"][class*="from-sky-9"],
+[class*="bg-gradient-to"][class*="from-blue-6"],
+[class*="bg-gradient-to"][class*="from-blue-7"],
+[class*="bg-gradient-to"][class*="from-blue-8"],
+[class*="bg-gradient-to"][class*="from-[#1E3A8A]"],
+[class*="bg-gradient-to"][class*="from-[#1e3a8a]"],
+[class*="bg-gradient-to"][class*="from-[#172554]"] {
+  background-image: none !important;
+  background-color: var(--brand-sky) !important;
+}
+
+[class*="bg-gradient-to"][class*="from-emerald-5"],
+[class*="bg-gradient-to"][class*="from-emerald-6"],
+[class*="bg-gradient-to"][class*="from-green-5"],
+[class*="bg-gradient-to"][class*="from-green-6"] {
+  background-image: none !important;
+  background-color: var(--brand-green) !important;
+}
+
+[class*="bg-gradient-to"][class*="from-amber-4"],
+[class*="bg-gradient-to"][class*="from-amber-5"],
+[class*="bg-gradient-to"][class*="from-amber-6"] {
+  background-image: none !important;
+  background-color: var(--brand-gold) !important;
+}
+
+/* Pastel gradient tints → flat light surface */
+[class*="bg-gradient-to"] {
+  background-image: none !important;
+}
+
+/* Decorative hairline/accent gradient bars → hidden */
+[class*="bg-gradient-to"][class*="from-transparent"] {
+  display: none !important;
+}
+
+/* Lighter, uniform rounding */
+.rounded-3xl { border-radius: 12px !important; }
+.rounded-2xl { border-radius: 10px !important; }
+
+/* Calmer label spacing */
+.tracking-widest { letter-spacing: 0.02em !important; }
+.tracking-wider { letter-spacing: 0.01em !important; }
 
 /* Scrollbars */
 ::-webkit-scrollbar {
@@ -539,9 +604,9 @@ html.dark {
 
   --brand-sky-light: #16213A;
   --brand-sky-surface: #0F1830;
-  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.5);
-  --shadow-md: 0 6px 16px -2px rgba(0, 0, 0, 0.55);
-  --shadow-lg: 0 14px 28px -4px rgba(0, 0, 0, 0.6);
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
 
   color-scheme: dark;
 }
@@ -551,12 +616,7 @@ html.dark,
 html.dark body {
   color: var(--text-body) !important;
   background-color: #0B1220 !important;
-  background-image:
-    radial-gradient(circle at 10% 8%, rgba(2, 132, 199, 0.20) 0%, transparent 42%),
-    radial-gradient(circle at 92% 10%, rgba(217, 119, 6, 0.16) 0%, transparent 46%),
-    radial-gradient(circle at 85% 88%, rgba(56, 189, 248, 0.16) 0%, transparent 44%),
-    linear-gradient(150deg, #0B1220 0%, #0E1730 45%, #111C36 100%) !important;
-  background-attachment: fixed !important;
+  background-image: none !important;
 }
 
 /* Headings & body copy → light */

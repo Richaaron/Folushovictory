@@ -358,331 +358,215 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-8 fade-in">
-    <!-- Header -->
-    <div v-if="releaseMessage || releaseError" class="space-y-3">
-      <div v-if="releaseMessage" class="rounded-3xl border border-emerald-400/40 bg-emerald-950/10 p-4 text-emerald-100">
-        {{ releaseMessage }}
-      </div>
-      <div v-if="releaseError" class="rounded-3xl border border-red-400/40 bg-red-950/10 p-4 text-red-100">
-        {{ releaseError }}
-      </div>
-    </div>
-    <div class="bg-white rounded-2xl border-2 border-[#BAE6FD] p-5 sm:p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-      <div class="flex items-center gap-4 min-w-0">
-        <button @click="router.back()" class="h-11 w-11 rounded-xl bg-sky-50 border border-sky-200 shadow-sm flex items-center justify-center text-[#0C4A6E] hover:bg-sky-100 transition-all shrink-0">
-          <ArrowLeft class="w-5 h-5 text-sky-800" />
-        </button>
-        <div class="min-w-0">
-          <h1 class="text-xl sm:text-2xl font-black text-[#0C4A6E] tracking-tight truncate">Class Management & Results</h1>
-          <p class="text-xs font-bold text-slate-600 uppercase tracking-wider mt-0.5 truncate">{{ className }} • Form Teacher Oversight</p>
+  <div class="fm-page fade-in">
+    <!-- Alerts -->
+    <div v-if="releaseMessage" class="fm-alert fm-alert-success">{{ releaseMessage }}</div>
+    <div v-if="releaseError" class="fm-alert fm-alert-error">{{ releaseError }}</div>
+
+    <!-- Toolbar -->
+    <div class="fm-card">
+      <div class="fm-toolbar">
+        <div class="fm-toolbar-title">
+          <button class="fm-btn fm-btn-icon" @click="router.back()" title="Back" aria-label="Back">
+            <ArrowLeft class="w-4 h-4" />
+          </button>
+          <div class="min-w-0">
+            <h1 class="fm-title">Class Management</h1>
+            <p class="fm-subtitle truncate">{{ className }} · Form teacher</p>
+          </div>
         </div>
-      </div>
-      
-      <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
-        <!-- Session + Term Selectors -->
-        <select v-model="session" class="w-full sm:w-auto px-3.5 py-2.5 bg-white text-slate-900 border-2 border-slate-300 rounded-xl text-xs font-black uppercase tracking-wider outline-none shadow-xs">
-          <option v-for="s in sessionOptions" :key="s" :value="s">{{ s }}</option>
-        </select>
-        <select v-model="term" class="w-full sm:w-auto px-3.5 py-2.5 bg-white text-slate-900 border-2 border-slate-300 rounded-xl text-xs font-black uppercase tracking-wider outline-none shadow-xs">
-          <option>First</option>
-          <option>Second</option>
-          <option>Third</option>
-        </select>
 
-        <button
-          @click="router.push({ name: 'bulk-reports', params: { classId }, query: { session, term } })"
-          class="w-full sm:w-auto justify-center flex items-center gap-2 rounded-xl bg-white border-2 border-[#BAE6FD] hover:bg-sky-50 px-3.5 py-2.5 text-xs font-black uppercase tracking-wider text-[#0C4A6E] shadow-sm transition"
-        >
-          <Printer class="w-4 h-4 text-sky-800" />
-          <span>Bulk Reports</span>
-        </button>
-
-        <button
-          @click="router.push({ name: 'teacher-broadsheet', params: { classId }, query: { className, session, term } })"
-          class="w-full sm:w-auto justify-center flex items-center gap-2 rounded-xl bg-white border-2 border-[#BAE6FD] hover:bg-sky-50 px-3.5 py-2.5 text-xs font-black uppercase tracking-wider text-[#0C4A6E] shadow-sm transition"
-        >
-          <BarChart3 class="w-4 h-4 text-sky-800" />
-          <span>Broadsheet</span>
-        </button>
-
-        <button 
-          v-if="canAddStudents && isCurrentSession"
-          @click="openAddStudentModal"
-          class="w-full sm:w-auto justify-center flex items-center gap-2 rounded-xl bg-amber-600 hover:bg-amber-700 active:bg-amber-800 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-md transition active:scale-95"
-        >
-          <UserPlus class="w-4 h-4 text-white" />
-          <span>Add Student</span>
-        </button>
-
-        <button 
-          @click="showEnrollmentMatrixModal = true"
-          class="w-full sm:w-auto justify-center flex items-center gap-2 rounded-xl bg-sky-50 border-2 border-sky-300 hover:bg-sky-100 px-3.5 py-2.5 text-xs font-black uppercase tracking-wider text-[#0C4A6E] shadow-sm transition active:scale-95"
-          title="Manage which students are enrolled in which subjects"
-        >
-          <Sliders class="w-4 h-4 text-sky-800" />
-          <span>Subject Enrollment</span>
-        </button>
-
-        <button 
-          @click="showSubjectModal = true"
-          class="w-full sm:w-auto justify-center flex items-center gap-2 rounded-xl bg-white border-2 border-[#BAE6FD] hover:bg-sky-50 px-3.5 py-2.5 text-xs font-black uppercase tracking-wider text-[#0C4A6E] shadow-sm transition"
-        >
-          <BookOpen class="w-4 h-4 text-sky-800" />
-          <span>Subjects</span>
-        </button>
-
-        <button 
-          @click="saveAllRemarks"
-          :disabled="saving"
-          class="hidden sm:flex items-center gap-2 rounded-xl bg-sky-700 hover:bg-sky-800 active:bg-sky-900 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-md transition disabled:opacity-50"
-        >
-          <Loader2 v-if="saving" class="w-4 h-4 animate-spin text-white" />
-          <Save v-else class="w-4 h-4 text-white" /> 
-          <span>{{ saving ? 'Saving...' : 'Save Remarks' }}</span>
-        </button>
+        <div class="fm-toolbar-actions">
+          <div class="fm-field-inline">
+            <label class="fm-label" for="fm-session">Session</label>
+            <select id="fm-session" v-model="session" class="fm-select">
+              <option v-for="s in sessionOptions" :key="s" :value="s">{{ s }}</option>
+            </select>
+          </div>
+          <div class="fm-field-inline">
+            <label class="fm-label" for="fm-term">Term</label>
+            <select id="fm-term" v-model="term" class="fm-select">
+              <option>First</option>
+              <option>Second</option>
+              <option>Third</option>
+            </select>
+          </div>
+          <button
+            class="fm-btn fm-btn-secondary"
+            @click="router.push({ name: 'bulk-reports', params: { classId }, query: { session, term } })"
+          >
+            <Printer class="w-4 h-4" /> Bulk Reports
+          </button>
+          <button
+            class="fm-btn fm-btn-secondary"
+            @click="router.push({ name: 'teacher-broadsheet', params: { classId }, query: { className, session, term } })"
+          >
+            <BarChart3 class="w-4 h-4" /> Broadsheet
+          </button>
+          <button
+            v-if="canAddStudents && isCurrentSession"
+            class="fm-btn fm-btn-primary"
+            @click="openAddStudentModal"
+          >
+            <UserPlus class="w-4 h-4" /> Add Student
+          </button>
+          <button
+            class="fm-btn fm-btn-secondary"
+            @click="showEnrollmentMatrixModal = true"
+            title="Manage which students are enrolled in which subjects"
+          >
+            <Sliders class="w-4 h-4" /> Subject Enrollment
+          </button>
+          <button class="fm-btn fm-btn-secondary" @click="showSubjectModal = true">
+            <BookOpen class="w-4 h-4" /> Subjects
+          </button>
+        </div>
       </div>
     </div>
 
     <!-- Stats -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="bg-white rounded-2xl border-2 border-[#BAE6FD] p-5 shadow-sm flex items-center gap-4">
-        <div class="h-12 w-12 rounded-xl bg-sky-100 border border-sky-300 text-sky-800 flex items-center justify-center shrink-0">
-          <Users class="w-6 h-6 text-sky-800" />
-        </div>
+    <div class="fm-stats">
+      <div class="fm-stat">
+        <Users class="w-5 h-5 fm-stat-icon" />
         <div>
-          <p class="text-[11px] font-black text-slate-600 uppercase tracking-wider">Total Students</p>
-          <p class="text-2xl font-black text-[#0C4A6E]">{{ students.length }}</p>
+          <p class="fm-stat-label">Total Students</p>
+          <p class="fm-stat-value">{{ students.length }}</p>
         </div>
       </div>
-      <div class="bg-white rounded-2xl border-2 border-amber-300 p-5 shadow-sm flex items-center gap-4">
-        <div class="h-12 w-12 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 flex items-center justify-center shrink-0">
-          <MessageSquare class="w-6 h-6 text-amber-800" />
-        </div>
+      <div class="fm-stat">
+        <MessageSquare class="w-5 h-5 fm-stat-icon" />
         <div>
-          <p class="text-[11px] font-black text-amber-800 uppercase tracking-wider">Remarks Pending</p>
-          <p class="text-2xl font-black text-amber-900">{{ students.filter(s => !s.remark).length }}</p>
+          <p class="fm-stat-label">Remarks Pending</p>
+          <p class="fm-stat-value">{{ students.filter(s => !s.remark).length }}</p>
         </div>
       </div>
-      <div class="bg-white rounded-2xl border-2 border-emerald-300 p-5 shadow-sm flex items-center gap-4">
-        <div class="h-12 w-12 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-900 flex items-center justify-center shrink-0">
-          <FileText class="w-6 h-6 text-emerald-800" />
-        </div>
+      <div class="fm-stat">
+        <FileText class="w-5 h-5 fm-stat-icon" />
         <div>
-          <p class="text-[11px] font-black text-emerald-800 uppercase tracking-wider">Results Released</p>
-          <p class="text-2xl font-black text-emerald-900">{{ students.filter(s => s.released).length }}</p>
+          <p class="fm-stat-label">Results Released</p>
+          <p class="fm-stat-value">{{ students.filter(s => s.released).length }}</p>
         </div>
       </div>
     </div>
 
-    <!-- Student List -->
-    <div class="bg-white rounded-2xl border-2 border-[#BAE6FD] shadow-sm overflow-hidden">
-      <div v-if="loading" class="p-20 flex items-center justify-center">
-        <Loader2 class="w-10 h-10 text-sky-800 animate-spin" />
+    <!-- Students -->
+    <section class="fm-card">
+      <div class="fm-card-head fm-head-row">
+        <div>
+          <h2 class="fm-card-title">Students &amp; Remarks</h2>
+          <p class="fm-card-desc">Write a form teacher's remark for each student, then publish the result.</p>
+        </div>
+        <button class="fm-btn fm-btn-primary fm-desktop-only" @click="saveAllRemarks" :disabled="saving">
+          <Loader2 v-if="saving" class="w-4 h-4 animate-spin" />
+          <Save v-else class="w-4 h-4" />
+          {{ saving ? 'Saving...' : 'Save Remarks' }}
+        </button>
       </div>
 
-      <div v-else>
-        <!-- MOBILE VIEW: Interactive Remark & Processing Cards -->
-        <div class="sm:hidden p-3.5 space-y-4">
-          <div 
-            v-for="st in students" 
-            :key="st.studentId"
-            class="bg-white rounded-2xl border-2 border-[#BAE6FD] p-4 shadow-sm space-y-3.5"
-          >
-            <!-- Header: Avatar, Name, ID & Release Status -->
-            <div class="flex items-center justify-between pb-3 border-b border-sky-100">
-              <div class="flex items-center gap-3 min-w-0">
-                <div class="h-11 w-11 rounded-2xl bg-amber-100 border border-amber-300 text-amber-900 font-black text-sm flex items-center justify-center shrink-0 shadow-xs">
-                  {{ st.lastName[0] }}{{ st.firstName[0] }}
-                </div>
+      <div v-if="loading" class="fm-empty">
+        <Loader2 class="w-8 h-8 animate-spin fm-stat-icon" />
+      </div>
+
+      <template v-else>
+        <!-- Mobile: one card per student -->
+        <div class="fm-mobile-list">
+          <article v-for="st in students" :key="st.studentId" class="fm-student-card">
+            <div class="fm-student-head">
+              <div class="fm-student-id">
+                <div class="fm-avatar">{{ st.lastName[0] }}{{ st.firstName[0] }}</div>
                 <div class="min-w-0">
-                  <p class="text-sm font-black text-slate-900 truncate leading-tight">{{ st.lastName }} {{ st.firstName }}</p>
-                  <p class="text-[10px] font-black uppercase tracking-wider text-[#0C4A6E] mt-0.5">{{ st.studentId }}</p>
+                  <p class="fm-name truncate">{{ st.lastName }} {{ st.firstName }}</p>
+                  <p class="fm-id">{{ st.studentId }}</p>
                 </div>
               </div>
-
-              <!-- Status Badge -->
-              <span 
-                :class="st.released ? 'bg-emerald-100 text-emerald-900 border-emerald-300' : 'bg-amber-100 text-amber-900 border-amber-300'"
-                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase border shrink-0"
-              >
-                <span class="h-1.5 w-1.5 rounded-full" :class="st.released ? 'bg-emerald-600' : 'bg-amber-600'"></span>
+              <span class="fm-badge" :class="st.released ? 'fm-badge-published' : 'fm-badge-draft'">
+                <span class="fm-badge-dot"></span>
                 {{ st.released ? 'Published' : 'Draft' }}
               </span>
             </div>
 
-            <!-- Remark Input & Quick Preset Buttons -->
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <label class="text-xs font-black uppercase tracking-wider text-[#0C4A6E]">Form Teacher's Remark</label>
-                <span v-if="st.remark" class="text-[10px] font-bold text-emerald-700">Remark Set ✓</span>
-              </div>
-
-              <!-- Touch-friendly Textarea (16px font to prevent zoom) -->
-              <textarea 
+            <div>
+              <label class="fm-label">Form teacher's remark</label>
+              <textarea
                 v-model="st.remark"
                 rows="2"
-                class="w-full px-3.5 py-2.5 bg-white border-2 border-slate-300 rounded-xl text-base font-medium text-slate-900 placeholder:text-slate-400 focus:border-sky-600 outline-none resize-none leading-relaxed" 
-                placeholder="Type remark or tap a preset below..."
+                class="fm-textarea"
+                placeholder="Type a remark or tap a preset below..."
               ></textarea>
-
-              <!-- Quick Presets for Mobile Teachers (Massive Time Saver!) -->
-              <div class="flex flex-wrap gap-1.5 pt-1">
-                <button
-                  type="button"
-                  @click="setPresetRemark(st, 'An outstanding academic performance. Keep up the high standard.')"
-                  class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#0C4A6E] text-[10px] font-extrabold transition active:scale-95"
-                >
-                  🌟 Outstanding
-                </button>
-                <button
-                  type="button"
-                  @click="setPresetRemark(st, 'A commendable performance with impressive discipline.')"
-                  class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[10px] font-extrabold transition active:scale-95"
-                >
-                  👍 Commendable
-                </button>
-                <button
-                  type="button"
-                  @click="setPresetRemark(st, 'Good effort shown, but capable of higher achievement.')"
-                  class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-[10px] font-extrabold transition active:scale-95"
-                >
-                  💪 Can Do Better
-                </button>
+              <div class="fm-presets">
+                <button type="button" class="fm-preset" @click="setPresetRemark(st, 'An outstanding academic performance. Keep up the high standard.')">Outstanding</button>
+                <button type="button" class="fm-preset" @click="setPresetRemark(st, 'A commendable performance with impressive discipline.')">Commendable</button>
+                <button type="button" class="fm-preset" @click="setPresetRemark(st, 'Good effort shown, but capable of higher achievement.')">Can do better</button>
               </div>
             </div>
 
-            <!-- Action Buttons Row (44px min touch height) -->
-            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-sky-100">
-              <!-- Preview Report Button -->
-              <button 
-                @click="router.push({ name: 'student-report', params: { studentId: st.studentId }, query: { session: session, term: term, preview: 'true' } })"
-                class="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-300 text-[#0C4A6E] text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition active:scale-95"
-              >
-                <FileText class="w-4 h-4 text-sky-800" />
-                <span>Report</span>
+            <div class="fm-row-actions">
+              <button class="fm-btn fm-btn-secondary" @click="router.push({ name: 'student-report', params: { studentId: st.studentId }, query: { session: session, term: term, preview: 'true' } })">
+                <FileText class="w-4 h-4" /> Report
               </button>
-
-              <!-- Release / Revoke Button -->
-              <button 
-                v-if="!st.released"
-                @click="releaseResult(st.studentId, true)"
-                class="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-sm transition active:scale-95"
-              >
-                <Send class="w-3.5 h-3.5 text-white" />
-                <span>Publish</span>
+              <button v-if="!st.released" class="fm-btn fm-btn-success" @click="releaseResult(st.studentId, true)">
+                <Send class="w-4 h-4" /> Publish
               </button>
-              <button 
-                v-else
-                @click="releaseResult(st.studentId, false)"
-                class="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition active:scale-95"
-              >
-                <AlertCircle class="w-3.5 h-3.5 text-red-700" />
-                <span>Revoke</span>
+              <button v-else class="fm-btn fm-btn-danger" @click="releaseResult(st.studentId, false)">
+                <AlertCircle class="w-4 h-4" /> Revoke
               </button>
-
-              <!-- Edit Student -->
-              <button 
-                v-if="isCurrentSession"
-                @click="openEditModal(st)"
-                class="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 flex items-center justify-center transition active:scale-95"
-                title="Edit Student"
-              >
+              <button v-if="isCurrentSession" class="fm-btn fm-btn-icon" @click="openEditModal(st)" title="Edit student" aria-label="Edit student">
                 <Edit2 class="w-4 h-4" />
               </button>
-
-              <!-- Delete Student -->
-              <button 
-                v-if="isCurrentSession"
-                @click="handleDeleteStudent(st.studentId)"
-                class="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-red-50 hover:bg-red-100 border border-red-300 text-red-700 flex items-center justify-center transition active:scale-95"
-                title="Delete Student"
-              >
+              <button v-if="isCurrentSession" class="fm-btn fm-btn-icon fm-btn-icon-danger" @click="handleDeleteStudent(st.studentId)" title="Delete student" aria-label="Delete student">
                 <Trash2 class="w-4 h-4" />
               </button>
             </div>
-          </div>
+          </article>
         </div>
 
-        <!-- DESKTOP TABLE VIEW -->
-        <div class="hidden sm:block overflow-x-auto">
-          <table class="w-full text-left border-collapse">
+        <!-- Desktop: table -->
+        <div class="fm-table-wrap fm-desktop-block">
+          <table class="fm-table">
             <thead>
-              <tr class="bg-sky-50 border-b-2 border-sky-200">
-                <th class="px-6 py-4 text-xs font-black uppercase tracking-wider text-[#0C4A6E]">Student Info</th>
-                <th class="px-6 py-4 text-xs font-black uppercase tracking-wider text-[#0C4A6E]">Form Teacher's Remark</th>
-                <th class="px-6 py-4 text-xs font-black uppercase tracking-wider text-[#0C4A6E] text-center">Status</th>
-                <th class="px-6 py-4 text-xs font-black uppercase tracking-wider text-[#0C4A6E] text-center">Action</th>
+              <tr>
+                <th>Student</th>
+                <th>Form teacher's remark</th>
+                <th class="fm-cell-center">Status</th>
+                <th class="fm-cell-center">Actions</th>
               </tr>
             </thead>
-            <tbody v-if="students.length > 0" class="divide-y divide-sky-100 bg-white">
-              <tr v-for="st in students" :key="st.studentId" class="hover:bg-sky-50/50 transition-colors">
-                <td class="px-6 py-4">
-                  <div class="flex items-center gap-3">
-                    <div class="h-10 w-10 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 font-black text-xs flex items-center justify-center shrink-0">
-                      {{ st.lastName[0] }}{{ st.firstName[0] }}
-                    </div>
-                    <div>
-                      <p class="text-sm font-black text-slate-900">{{ st.lastName }} {{ st.firstName }}</p>
-                      <p class="text-xs font-bold text-[#0C4A6E] uppercase tracking-wider">{{ st.studentId }}</p>
+            <tbody v-if="students.length > 0">
+              <tr v-for="st in students" :key="st.studentId">
+                <td>
+                  <div class="fm-student-id">
+                    <div class="fm-avatar">{{ st.lastName[0] }}{{ st.firstName[0] }}</div>
+                    <div class="min-w-0">
+                      <p class="fm-name">{{ st.lastName }} {{ st.firstName }}</p>
+                      <p class="fm-id">{{ st.studentId }}</p>
                     </div>
                   </div>
                 </td>
-                <td class="px-6 py-4 min-w-[320px]">
-                  <textarea 
-                    v-model="st.remark"
-                    rows="2"
-                    class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:border-sky-600 outline-none resize-none leading-relaxed" 
-                    placeholder="Enter pastoral remark..."
-                  ></textarea>
+                <td style="min-width: 300px">
+                  <textarea v-model="st.remark" rows="2" class="fm-textarea" placeholder="Write a remark..."></textarea>
                 </td>
-                <td class="px-6 py-4 text-center">
-                  <span 
-                    :class="st.released ? 'bg-emerald-100 text-emerald-900 border-emerald-300' : 'bg-amber-100 text-amber-900 border-amber-300'"
-                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase border"
-                  >
-                    <span class="h-2 w-2 rounded-full" :class="st.released ? 'bg-emerald-600' : 'bg-amber-600'"></span>
+                <td class="fm-cell-center">
+                  <span class="fm-badge" :class="st.released ? 'fm-badge-published' : 'fm-badge-draft'">
+                    <span class="fm-badge-dot"></span>
                     {{ st.released ? 'Published' : 'Draft' }}
                   </span>
                 </td>
-                <td class="px-6 py-4 text-center">
-                  <div class="flex items-center justify-center gap-2">
-                    <button 
-                      v-if="isCurrentSession"
-                      @click="openEditModal(st)"
-                      class="h-9 w-9 rounded-xl bg-sky-50 border border-sky-200 text-[#0C4A6E] hover:bg-sky-100 transition-all flex items-center justify-center shadow-xs"
-                      title="Edit Student"
-                    >
+                <td class="fm-cell-center">
+                  <div class="fm-cell-actions">
+                    <button v-if="isCurrentSession" class="fm-btn fm-btn-icon" @click="openEditModal(st)" title="Edit student" aria-label="Edit student">
                       <Edit2 class="w-4 h-4" />
                     </button>
-                    <button 
-                      @click="router.push({ name: 'student-report', params: { studentId: st.studentId }, query: { session: session, term: term, preview: 'true' } })"
-                      class="h-9 w-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 hover:bg-amber-100 transition-all flex items-center justify-center shadow-xs"
-                      title="Preview Report Card"
-                    >
+                    <button class="fm-btn fm-btn-icon" @click="router.push({ name: 'student-report', params: { studentId: st.studentId }, query: { session: session, term: term, preview: 'true' } })" title="Preview report" aria-label="Preview report">
                       <FileText class="w-4 h-4" />
                     </button>
-                    <button 
-                      v-if="isCurrentSession"
-                      @click="handleDeleteStudent(st.studentId)"
-                      class="h-9 w-9 rounded-xl bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 transition-all flex items-center justify-center shadow-xs"
-                      title="Delete Student"
-                    >
+                    <button v-if="isCurrentSession" class="fm-btn fm-btn-icon fm-btn-icon-danger" @click="handleDeleteStudent(st.studentId)" title="Delete student" aria-label="Delete student">
                       <Trash2 class="w-4 h-4" />
                     </button>
-                    <button 
-                      v-if="!st.released"
-                      @click="releaseResult(st.studentId, true)"
-                      class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black uppercase tracking-wider shadow-sm transition active:scale-95"
-                    >
-                      <Send class="w-3.5 h-3.5" /> <span>Release</span>
+                    <button v-if="!st.released" class="fm-btn fm-btn-success" @click="releaseResult(st.studentId, true)">
+                      <Send class="w-3.5 h-3.5" /> Release
                     </button>
-                    <button 
-                      v-else
-                      @click="releaseResult(st.studentId, false)"
-                      class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-black uppercase tracking-wider hover:bg-red-100 transition-all"
-                    >
-                      <AlertCircle class="w-3.5 h-3.5" /> <span>Revoke</span>
+                    <button v-else class="fm-btn fm-btn-danger" @click="releaseResult(st.studentId, false)">
+                      <AlertCircle class="w-3.5 h-3.5" /> Revoke
                     </button>
                   </div>
                 </td>
@@ -690,160 +574,131 @@ onMounted(async () => {
             </tbody>
             <tbody v-else>
               <tr>
-                <td colspan="4" class="px-8 py-16 text-center text-slate-600 font-bold">
-                  No students found in this class.
+                <td colspan="4" class="fm-empty">No students found in this class.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+    </section>
+
+    <!-- Psychomotor Domain -->
+    <section class="fm-card">
+      <div class="fm-card-head fm-head-row">
+        <div>
+          <h2 class="fm-card-title">Psychomotor Domain</h2>
+          <p class="fm-card-desc">Rate each student from 5 (Excellent) to 1 (Poor). Ratings appear on the report card.</p>
+        </div>
+        <button class="fm-btn fm-btn-primary" @click="saveAllPsychomotor" :disabled="savingPsychomotor || !students.length">
+          <Loader2 v-if="savingPsychomotor" class="w-4 h-4 animate-spin" />
+          <Save v-else class="w-4 h-4" />
+          {{ savingPsychomotor ? 'Saving...' : 'Save Psychomotor' }}
+        </button>
+      </div>
+
+      <div v-if="loading" class="fm-empty">
+        <Loader2 class="w-8 h-8 animate-spin fm-stat-icon" />
+      </div>
+      <div v-else-if="!students.length" class="fm-empty">No students found in this class.</div>
+
+      <template v-else>
+        <!-- Desktop: matrix -->
+        <div class="fm-table-wrap fm-desktop-block">
+          <table class="fm-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th v-for="skill in psychomotorSkills" :key="skill.key" class="fm-cell-center">{{ skill.label }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="st in students" :key="st.studentId">
+                <td>
+                  <p class="fm-name">{{ st.lastName }} {{ st.firstName }}</p>
+                  <p class="fm-id">{{ st.studentId }}</p>
+                </td>
+                <td v-for="skill in psychomotorSkills" :key="skill.key" class="fm-cell-center">
+                  <select v-model.number="st.psychomotor[skill.key]" class="fm-select fm-select-compact" :aria-label="skill.label">
+                    <option value="">—</option>
+                    <option v-for="opt in psychomotorScale" :key="opt.value" :value="opt.value">{{ opt.value }}</option>
+                  </select>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
 
-    <!-- Psychomotor Domain -->
-    <div class="bg-white rounded-2xl border-2 border-[#BAE6FD] shadow-sm overflow-hidden">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 sm:p-6 border-b-2 border-sky-100">
-        <div>
-          <h2 class="text-lg font-black text-[#0C4A6E] tracking-tight">Psychomotor Domain</h2>
-          <p class="text-xs font-bold text-slate-600 mt-0.5">Rate each student 5 (Excellent) down to 1 (Poor). Ratings appear on the report card.</p>
-        </div>
-        <button
-          @click="saveAllPsychomotor"
-          :disabled="savingPsychomotor || !students.length"
-          class="w-full sm:w-auto flex items-center justify-center gap-2 rounded-xl bg-sky-700 hover:bg-sky-800 active:bg-sky-900 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-md transition disabled:opacity-50"
-        >
-          <Loader2 v-if="savingPsychomotor" class="w-4 h-4 animate-spin text-white" />
-          <Save v-else class="w-4 h-4 text-white" />
-          <span>{{ savingPsychomotor ? 'Saving...' : 'Save Psychomotor' }}</span>
-        </button>
-      </div>
-
-      <div v-if="loading" class="p-12 flex items-center justify-center">
-        <Loader2 class="w-8 h-8 text-sky-800 animate-spin" />
-      </div>
-      <div v-else-if="!students.length" class="p-12 text-center text-slate-600 font-bold">
-        No students found in this class.
-      </div>
-
-      <!-- Desktop matrix -->
-      <div v-else class="hidden sm:block overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="bg-sky-50 border-b-2 border-sky-200">
-              <th class="px-4 py-3 text-xs font-black uppercase tracking-wider text-[#0C4A6E]">Student</th>
-              <th
-                v-for="skill in psychomotorSkills"
-                :key="skill.key"
-                class="px-3 py-3 text-[10px] font-black uppercase tracking-wider text-[#0C4A6E] text-center"
-              >{{ skill.label }}</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-sky-100 bg-white">
-            <tr v-for="st in students" :key="st.studentId" class="hover:bg-sky-50/50 transition-colors">
-              <td class="px-4 py-3 min-w-[200px]">
-                <p class="text-sm font-black text-slate-900">{{ st.lastName }} {{ st.firstName }}</p>
-                <p class="text-[10px] font-bold text-[#0C4A6E] uppercase tracking-wider">{{ st.studentId }}</p>
-              </td>
-              <td v-for="skill in psychomotorSkills" :key="skill.key" class="px-3 py-3 text-center">
-                <select
-                  v-model.number="st.psychomotor[skill.key]"
-                  class="w-16 px-2 py-1.5 bg-white border-2 border-slate-300 rounded-lg text-xs font-black text-slate-900 outline-none focus:border-sky-600"
-                >
-                  <option value="">—</option>
-                  <option v-for="opt in psychomotorScale" :key="opt.value" :value="opt.value">{{ opt.value }}</option>
-                </select>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Mobile cards -->
-      <div v-if="!loading && students.length" class="sm:hidden p-3.5 space-y-4">
-        <div
-          v-for="st in students"
-          :key="st.studentId"
-          class="bg-white rounded-2xl border-2 border-[#BAE6FD] p-4 shadow-sm space-y-3"
-        >
-          <div class="flex items-center justify-between pb-2 border-b border-sky-100">
-            <p class="text-sm font-black text-slate-900 truncate">{{ st.lastName }} {{ st.firstName }}</p>
-            <span class="text-[10px] font-black uppercase tracking-wider text-[#0C4A6E] shrink-0">{{ psychomotorFilledCount(st) }}/{{ psychomotorSkills.length }} rated</span>
-          </div>
-          <div class="grid grid-cols-1 gap-2.5">
-            <div v-for="skill in psychomotorSkills" :key="skill.key" class="flex items-center justify-between gap-3">
-              <label class="text-[11px] font-black uppercase tracking-wider text-[#0C4A6E]">{{ skill.label }}</label>
-              <select
-                v-model.number="st.psychomotor[skill.key]"
-                class="w-40 px-2.5 py-2 bg-white border-2 border-slate-300 rounded-lg text-xs font-bold text-slate-900 outline-none focus:border-sky-600 min-h-[40px]"
-              >
-                <option value="">Not rated</option>
-                <option v-for="opt in psychomotorScale" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-              </select>
+        <!-- Mobile: one card per student -->
+        <div class="fm-mobile-list">
+          <article v-for="st in students" :key="st.studentId" class="fm-student-card">
+            <div class="fm-student-head">
+              <div class="min-w-0">
+                <p class="fm-name truncate">{{ st.lastName }} {{ st.firstName }}</p>
+                <p class="fm-id">{{ psychomotorFilledCount(st) }} of {{ psychomotorSkills.length }} rated</p>
+              </div>
             </div>
-          </div>
+            <div class="fm-psy-rows">
+              <div v-for="skill in psychomotorSkills" :key="skill.key" class="fm-psy-row">
+                <label class="fm-label" :for="`psy-${st.studentId}-${skill.key}`">{{ skill.label }}</label>
+                <select :id="`psy-${st.studentId}-${skill.key}`" v-model.number="st.psychomotor[skill.key]" class="fm-select fm-select-compact">
+                  <option value="">Not rated</option>
+                  <option v-for="opt in psychomotorScale" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                </select>
+              </div>
+            </div>
+          </article>
         </div>
-        <button
-          @click="saveAllPsychomotor"
-          :disabled="savingPsychomotor"
-          class="w-full py-3 rounded-xl bg-sky-700 hover:bg-sky-800 active:bg-sky-900 text-white text-xs font-black uppercase tracking-wider shadow-md transition disabled:opacity-50"
-        >
-          {{ savingPsychomotor ? 'Saving...' : 'Save Psychomotor' }}
-        </button>
-      </div>
-    </div>
+      </template>
+    </section>
 
-    <!-- Mobile Sticky Save Remarks Bar (Docked right above bottom nav dock) -->
-    <div class="sm:hidden fixed bottom-16 inset-x-0 p-3 bg-white/95 backdrop-blur-md border-t-2 border-[#BAE6FD] z-40 shadow-lg">
-      <button 
-        @click="saveAllRemarks"
-        :disabled="saving"
-        class="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-sky-700 hover:bg-sky-800 active:bg-sky-900 text-white font-black text-xs uppercase tracking-wider shadow-md transition active:scale-95 disabled:opacity-50"
-      >
-        <Loader2 v-if="saving" class="w-4 h-4 animate-spin text-white" />
-        <Save v-else class="w-4 h-4 text-white" /> 
-        <span>{{ saving ? 'Saving Remarks...' : 'Save All Remarks' }}</span>
+    <!-- Mobile sticky save (remarks) -->
+    <div class="fm-sticky-bar">
+      <button class="fm-btn fm-btn-primary fm-btn-block" @click="saveAllRemarks" :disabled="saving">
+        <Loader2 v-if="saving" class="w-4 h-4 animate-spin" />
+        <Save v-else class="w-4 h-4" />
+        {{ saving ? 'Saving Remarks...' : 'Save All Remarks' }}
       </button>
     </div>
 
-    <!-- Mobile Spacer -->
-    <div class="sm:hidden h-28"></div>
+    <!-- Mobile spacer for sticky bar -->
+    <div class="fm-mobile-spacer"></div>
 
     <!-- Add Student Modal -->
     <transition name="fade">
-      <div v-if="showAddModal" class="fixed inset-0 z-[100] flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
-        <div class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm" @click="showAddModal = false"></div>
-        <div class="bg-white rounded-3xl border-2 border-sky-300 w-full sm:max-w-xl p-6 sm:p-8 shadow-2xl relative z-10 fade-in my-auto max-h-[88vh] overflow-y-auto custom-modal-scrollbar">
-          <div class="flex items-center justify-between pb-4 mb-5 border-b-2 border-sky-100">
-            <h2 class="text-lg sm:text-xl font-black text-[#0C4A6E] tracking-tight">Register New Student</h2>
-            <button @click="showAddModal = false" class="h-9 w-9 rounded-xl bg-sky-50 border border-sky-200 text-[#0C4A6E] flex items-center justify-center hover:bg-sky-100 transition">
+      <div v-if="showAddModal" class="fm-modal-overlay">
+        <div class="fm-modal-backdrop" @click="showAddModal = false"></div>
+        <div class="fm-modal fade-in">
+          <div class="fm-modal-head">
+            <h2 class="fm-modal-title">Register New Student</h2>
+            <button class="fm-btn fm-btn-icon" @click="showAddModal = false" aria-label="Close">
               <X class="w-4 h-4" />
             </button>
           </div>
-          
-          <div class="space-y-4 sm:space-y-5">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div class="space-y-1.5">
-                <label class="text-[10px] font-black uppercase tracking-wider text-[#0C4A6E]">First Name</label>
-                <input v-model="newStudent.firstName" type="text" class="w-full px-4 py-3 bg-sky-50 text-slate-900 border-2 border-sky-200 rounded-xl text-sm font-semibold outline-none focus:border-sky-600 focus:bg-white min-h-[44px]" placeholder="e.g. John" />
+
+          <div class="fm-form">
+            <div class="fm-grid-2">
+              <div class="fm-field">
+                <label class="fm-label" for="add-first">First name</label>
+                <input id="add-first" v-model="newStudent.firstName" type="text" class="fm-input" placeholder="e.g. John" />
               </div>
-              <div class="space-y-1.5">
-                <label class="text-[10px] font-black uppercase tracking-wider text-[#0C4A6E]">Last Name</label>
-                <input v-model="newStudent.lastName" type="text" class="w-full px-4 py-3 bg-sky-50 text-slate-900 border-2 border-sky-200 rounded-xl text-sm font-semibold outline-none focus:border-sky-600 focus:bg-white min-h-[44px]" placeholder="e.g. Doe" />
+              <div class="fm-field">
+                <label class="fm-label" for="add-last">Last name</label>
+                <input id="add-last" v-model="newStudent.lastName" type="text" class="fm-input" placeholder="e.g. Doe" />
               </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div class="space-y-1.5">
-                <label class="text-[10px] font-black uppercase tracking-wider text-[#0C4A6E]">Gender</label>
-                <select v-model="newStudent.gender" class="w-full px-4 py-3 bg-sky-50 text-slate-900 border-2 border-sky-200 rounded-xl text-xs font-black uppercase tracking-wider outline-none focus:border-sky-600 focus:bg-white min-h-[44px]">
+            <div class="fm-grid-2">
+              <div class="fm-field">
+                <label class="fm-label" for="add-gender">Gender</label>
+                <select id="add-gender" v-model="newStudent.gender" class="fm-select">
                   <option>Male</option>
                   <option>Female</option>
                 </select>
               </div>
-              <div v-if="isSSS" class="space-y-1.5">
-                <label class="text-[10px] font-black uppercase tracking-wider text-[#0C4A6E]">Stream</label>
-                <select v-model="newStudent.stream" class="w-full px-4 py-3 bg-sky-50 text-slate-900 border-2 border-sky-200 rounded-xl text-xs font-black uppercase tracking-wider outline-none focus:border-sky-600 focus:bg-white min-h-[44px]">
-                  <option value="">Select Stream</option>
+              <div v-if="isSSS" class="fm-field">
+                <label class="fm-label" for="add-stream">Stream</label>
+                <select id="add-stream" v-model="newStudent.stream" class="fm-select">
+                  <option value="">Select stream</option>
                   <option value="Science">Science</option>
                   <option value="Art">Art</option>
                   <option value="Commercial">Commercial</option>
@@ -851,8 +706,8 @@ onMounted(async () => {
               </div>
             </div>
 
-            <div class="space-y-1.5">
-              <label class="text-[10px] font-black uppercase tracking-wider text-[#0C4A6E]">Subjects Assigned</label>
+            <div class="fm-field">
+              <label class="fm-label">Subjects assigned</label>
               <StudentSubjectPicker
                 v-model="newStudent.subjectIds"
                 :subjects="allSubjects"
@@ -860,14 +715,14 @@ onMounted(async () => {
               />
             </div>
 
-            <div class="space-y-1.5">
-              <label class="text-[10px] font-black uppercase tracking-wider text-[#0C4A6E]">Parent Email <span class="text-slate-500 lowercase">(Optional)</span></label>
-              <input v-model="newStudent.parentEmail" type="email" class="w-full px-4 py-3 bg-sky-50 text-slate-900 border-2 border-sky-200 rounded-xl text-sm font-semibold outline-none focus:border-sky-600 focus:bg-white min-h-[44px]" placeholder="guardian@example.com" />
+            <div class="fm-field">
+              <label class="fm-label" for="add-email">Parent email (optional)</label>
+              <input id="add-email" v-model="newStudent.parentEmail" type="email" class="fm-input" placeholder="guardian@example.com" />
             </div>
 
-            <div class="pt-4 flex flex-col-reverse sm:flex-row gap-3">
-              <button @click="showAddModal = false" class="flex-grow py-3 rounded-xl bg-white border-2 border-slate-300 text-xs font-black uppercase tracking-wider text-slate-700 hover:bg-slate-50 transition min-h-[44px]">Cancel</button>
-              <button @click="handleAddStudent" class="flex-grow py-3 rounded-xl bg-sky-700 hover:bg-sky-800 text-xs font-black uppercase tracking-wider text-white shadow-md transition active:scale-95 min-h-[44px]">Enroll Student</button>
+            <div class="fm-modal-actions">
+              <button class="fm-btn fm-btn-secondary fm-btn-block" @click="showAddModal = false">Cancel</button>
+              <button class="fm-btn fm-btn-primary fm-btn-block" @click="handleAddStudent">Enroll Student</button>
             </div>
           </div>
         </div>
@@ -876,40 +731,40 @@ onMounted(async () => {
 
     <!-- Edit Student Modal -->
     <transition name="fade">
-      <div v-if="showEditModal" class="fixed inset-0 z-[100] flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
-        <div class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm" @click="showEditModal = false"></div>
-        <div class="bg-white rounded-3xl border-2 border-sky-300 w-full sm:max-w-xl p-6 sm:p-8 shadow-2xl relative z-10 fade-in my-auto max-h-[88vh] overflow-y-auto custom-modal-scrollbar">
-          <div class="flex items-center justify-between pb-4 mb-5 border-b-2 border-sky-100">
-            <h2 class="text-lg sm:text-xl font-black text-[#0C4A6E] tracking-tight">Edit Student Record</h2>
-            <button @click="showEditModal = false; editingStudent = null" class="h-9 w-9 rounded-xl bg-sky-50 border border-sky-200 text-[#0C4A6E] flex items-center justify-center hover:bg-sky-100 transition">
+      <div v-if="showEditModal" class="fm-modal-overlay">
+        <div class="fm-modal-backdrop" @click="showEditModal = false"></div>
+        <div class="fm-modal fade-in">
+          <div class="fm-modal-head">
+            <h2 class="fm-modal-title">Edit Student Record</h2>
+            <button class="fm-btn fm-btn-icon" @click="showEditModal = false; editingStudent = null" aria-label="Close">
               <X class="w-4 h-4" />
             </button>
           </div>
 
-          <div class="space-y-4 sm:space-y-5">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div class="space-y-1.5">
-                <label class="text-[10px] font-black uppercase tracking-wider text-[#0C4A6E]">First Name</label>
-                <input v-model="editedStudent.firstName" type="text" class="w-full px-4 py-3 bg-sky-50 text-slate-900 border-2 border-sky-200 rounded-xl text-sm font-semibold outline-none focus:border-sky-600 focus:bg-white min-h-[44px]" />
+          <div class="fm-form">
+            <div class="fm-grid-2">
+              <div class="fm-field">
+                <label class="fm-label" for="edit-first">First name</label>
+                <input id="edit-first" v-model="editedStudent.firstName" type="text" class="fm-input" />
               </div>
-              <div class="space-y-1.5">
-                <label class="text-[10px] font-black uppercase tracking-wider text-[#0C4A6E]">Last Name</label>
-                <input v-model="editedStudent.lastName" type="text" class="w-full px-4 py-3 bg-sky-50 text-slate-900 border-2 border-sky-200 rounded-xl text-sm font-semibold outline-none focus:border-sky-600 focus:bg-white min-h-[44px]" />
+              <div class="fm-field">
+                <label class="fm-label" for="edit-last">Last name</label>
+                <input id="edit-last" v-model="editedStudent.lastName" type="text" class="fm-input" />
               </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div class="space-y-1.5">
-                <label class="text-[10px] font-black uppercase tracking-wider text-[#0C4A6E]">Gender</label>
-                <select v-model="editedStudent.gender" class="w-full px-4 py-3 bg-sky-50 text-slate-900 border-2 border-sky-200 rounded-xl text-xs font-black uppercase tracking-wider outline-none focus:border-sky-600 focus:bg-white min-h-[44px]">
+            <div class="fm-grid-2">
+              <div class="fm-field">
+                <label class="fm-label" for="edit-gender">Gender</label>
+                <select id="edit-gender" v-model="editedStudent.gender" class="fm-select">
                   <option>Male</option>
                   <option>Female</option>
                 </select>
               </div>
-              <div v-if="isSSS" class="space-y-1.5">
-                <label class="text-[10px] font-black uppercase tracking-wider text-[#0C4A6E]">Stream</label>
-                <select v-model="editedStudent.stream" class="w-full px-4 py-3 bg-sky-50 text-slate-900 border-2 border-sky-200 rounded-xl text-xs font-black uppercase tracking-wider outline-none focus:border-sky-600 focus:bg-white min-h-[44px]">
-                  <option value="">Select Stream</option>
+              <div v-if="isSSS" class="fm-field">
+                <label class="fm-label" for="edit-stream">Stream</label>
+                <select id="edit-stream" v-model="editedStudent.stream" class="fm-select">
+                  <option value="">Select stream</option>
                   <option value="Science">Science</option>
                   <option value="Art">Art</option>
                   <option value="Commercial">Commercial</option>
@@ -917,9 +772,8 @@ onMounted(async () => {
               </div>
             </div>
 
-            <!-- Subject Picker -->
-            <div class="space-y-1.5">
-              <label class="text-[10px] font-black uppercase tracking-wider text-[#0C4A6E]">Subjects Assigned</label>
+            <div class="fm-field">
+              <label class="fm-label">Subjects assigned</label>
               <StudentSubjectPicker
                 v-model="editedStudent.subjectIds"
                 :subjects="allSubjects"
@@ -927,14 +781,14 @@ onMounted(async () => {
               />
             </div>
 
-            <div class="space-y-1.5">
-              <label class="text-[10px] font-black uppercase tracking-wider text-[#0C4A6E]">Parent Email <span class="text-slate-500 lowercase">(Optional)</span></label>
-              <input v-model="editedStudent.parentEmail" type="email" class="w-full px-4 py-3 bg-sky-50 text-slate-900 border-2 border-sky-200 rounded-xl text-sm font-semibold outline-none focus:border-sky-600 focus:bg-white min-h-[44px]" placeholder="guardian@example.com" />
+            <div class="fm-field">
+              <label class="fm-label" for="edit-email">Parent email (optional)</label>
+              <input id="edit-email" v-model="editedStudent.parentEmail" type="email" class="fm-input" placeholder="guardian@example.com" />
             </div>
 
-            <div class="pt-4 flex flex-col-reverse sm:flex-row gap-3">
-              <button @click="showEditModal = false; editingStudent = null" class="flex-grow py-3 rounded-xl bg-white border-2 border-slate-300 text-xs font-black uppercase tracking-wider text-slate-700 hover:bg-slate-50 transition min-h-[44px]">Cancel</button>
-              <button @click="handleUpdateStudent" class="flex-grow py-3 rounded-xl bg-sky-700 hover:bg-sky-800 text-xs font-black uppercase tracking-wider text-white shadow-md transition active:scale-95 min-h-[44px]">Save Changes</button>
+            <div class="fm-modal-actions">
+              <button class="fm-btn fm-btn-secondary fm-btn-block" @click="showEditModal = false; editingStudent = null">Cancel</button>
+              <button class="fm-btn fm-btn-primary fm-btn-block" @click="handleUpdateStudent">Save Changes</button>
             </div>
           </div>
         </div>
@@ -961,3 +815,388 @@ onMounted(async () => {
     />
   </div>
 </template>
+
+<style scoped>
+.fm-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Cards */
+.fm-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+.fm-card-head {
+  padding: 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.fm-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fm-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+.fm-card-desc {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+/* Alerts */
+.fm-alert {
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+.fm-alert-success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+.fm-alert-error { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+
+/* Toolbar */
+.fm-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+.fm-toolbar-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.fm-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.2;
+}
+.fm-subtitle {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 2px;
+}
+.fm-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+@media (min-width: 1024px) {
+  .fm-toolbar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+/* Form controls */
+.fm-field { display: flex; flex-direction: column; gap: 6px; }
+.fm-field-inline { display: flex; flex-direction: column; gap: 4px; }
+.fm-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+.fm-input,
+.fm-select,
+.fm-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 15px;
+  color: #0f172a;
+  outline: none;
+  min-height: 42px;
+}
+.fm-textarea {
+  min-height: 0;
+  resize: vertical;
+  line-height: 1.5;
+}
+.fm-input:focus,
+.fm-select:focus,
+.fm-textarea:focus {
+  border-color: #0369a1;
+  box-shadow: 0 0 0 3px rgba(3, 105, 161, 0.15);
+}
+.fm-select-compact { width: 100%; }
+@media (min-width: 640px) {
+  .fm-select-compact {
+    width: 60px;
+    padding: 6px 4px;
+    text-align: center;
+  }
+}
+
+/* Buttons */
+.fm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  min-height: 42px;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.fm-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.fm-btn-block { width: 100%; }
+.fm-btn-primary { background: #0369a1; color: #ffffff; }
+.fm-btn-primary:hover:not(:disabled) { background: #075985; }
+.fm-btn-secondary { background: #ffffff; border-color: #cbd5e1; color: #334155; }
+.fm-btn-secondary:hover:not(:disabled) { background: #f8fafc; }
+.fm-btn-success { background: #15803d; color: #ffffff; }
+.fm-btn-success:hover:not(:disabled) { background: #166534; }
+.fm-btn-danger { background: #ffffff; border-color: #fecaca; color: #b91c1c; }
+.fm-btn-danger:hover:not(:disabled) { background: #fef2f2; }
+.fm-btn-icon {
+  width: 42px;
+  min-width: 42px;
+  padding: 0;
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+.fm-btn-icon:hover:not(:disabled) { background: #f8fafc; }
+.fm-btn-icon-danger { border-color: #fecaca; color: #b91c1c; }
+.fm-btn-icon-danger:hover:not(:disabled) { background: #fef2f2; }
+
+/* Stats */
+.fm-stats {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 640px) {
+  .fm-stats { grid-template-columns: repeat(3, 1fr); }
+}
+.fm-stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+.fm-stat-icon { color: #0369a1; flex: none; }
+.fm-stat-label { font-size: 12px; font-weight: 600; color: #64748b; }
+.fm-stat-value { font-size: 22px; font-weight: 700; color: #0f172a; }
+
+/* Empty / loading */
+.fm-empty {
+  padding: 48px 16px;
+  text-align: center;
+  color: #64748b;
+  font-size: 14px;
+}
+.fm-empty > svg { margin: 0 auto; }
+
+/* Student rows */
+.fm-student-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.fm-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.fm-name { font-size: 14px; font-weight: 700; color: #0f172a; }
+.fm-id { font-size: 11px; color: #64748b; }
+
+.fm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.fm-badge-published { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+.fm-badge-draft { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.fm-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+.fm-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.fm-preset {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fm-preset:hover { background: #f1f5f9; }
+
+/* Mobile student cards */
+.fm-mobile-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+}
+.fm-student-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+}
+.fm-student-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fm-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fm-row-actions .fm-btn { flex: 1 1 auto; }
+
+/* Psychomotor mobile rows */
+.fm-psy-rows { display: flex; flex-direction: column; gap: 10px; }
+.fm-psy-row { display: flex; flex-direction: column; gap: 6px; }
+
+/* Desktop table */
+.fm-table-wrap { overflow-x: auto; }
+.fm-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.fm-table th {
+  padding: 12px 16px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  white-space: nowrap;
+}
+.fm-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+.fm-table tbody tr:last-child td { border-bottom: 0; }
+.fm-cell-center { text-align: center; }
+.fm-cell-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Responsive visibility */
+.fm-desktop-only { display: none; }
+.fm-desktop-block { display: none; }
+@media (min-width: 640px) {
+  .fm-desktop-only { display: inline-flex; }
+  .fm-desktop-block { display: block; }
+  .fm-mobile-list { display: none; }
+  .fm-sticky-bar { display: none; }
+  .fm-mobile-spacer { display: none; }
+}
+
+/* Mobile sticky save bar */
+.fm-sticky-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 64px;
+  z-index: 40;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.97);
+  border-top: 1px solid #e2e8f0;
+}
+.fm-mobile-spacer { height: 112px; }
+
+/* Modals */
+.fm-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12px;
+  overflow-y: auto;
+}
+@media (min-width: 640px) {
+  .fm-modal-overlay { align-items: center; padding: 16px; }
+}
+.fm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.7);
+}
+.fm-modal {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 560px;
+  margin: auto;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 20px;
+}
+.fm-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.fm-modal-title { font-size: 17px; font-weight: 700; color: #0f172a; }
+.fm-form { display: flex; flex-direction: column; gap: 16px; }
+.fm-grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 640px) {
+  .fm-grid-2 { grid-template-columns: 1fr 1fr; }
+}
+.fm-modal-actions { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+@media (min-width: 640px) {
+  .fm-modal-actions { flex-direction: row; }
+  .fm-modal-actions .fm-btn { flex: 1; }
+}
+
+/* Prevent iOS zoom when focusing inputs */
+@media (max-width: 639px) {
+  .fm-input,
+  .fm-select,
+  .fm-textarea { font-size: 16px; }
+}
+</style>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   ArrowRight,
@@ -9,9 +8,6 @@ import {
   CalendarCheck,
   ShieldCheck
 } from 'lucide-vue-next'
-
-// Babylon.js is heavy — load the 3D layer lazily so it never blocks the main bundle.
-const BabylonBackground = defineAsyncComponent(() => import('../components/common/BabylonBackground.vue'))
 
 const router = useRouter()
 
@@ -86,7 +82,6 @@ const features = [
 
       <!-- HERO / OVERVIEW -->
       <section class="relative overflow-hidden py-10 sm:py-16 lg:py-20">
-        <BabylonBackground class="pointer-events-none absolute inset-0" variant="light" />
         <div class="relative z-10 mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 text-center">
 
           <div class="inline-flex items-center gap-2 rounded-full border border-amber-400 bg-white/95 px-4 py-1.5 shadow-sm">
@@ -138,14 +133,7 @@ const features = [
       </section>
 
       <!-- ═══════ SYSTEM OVERVIEW ═══════ -->
-      <section class="relative overflow-hidden py-12 sm:py-16 bg-white/90 backdrop-blur-md border-y-2 border-[#BAE6FD]">
-        <BabylonBackground
-          class="pointer-events-none absolute inset-0"
-          :scroll-reactive="true"
-          variant="light"
-          :particle-count="110"
-          :intensity="0.55"
-        />
+      <section class="relative overflow-hidden py-12 sm:py-16 bg-white/90 border-y-2 border-[#BAE6FD]">
         <div class="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div class="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
             <h2 class="text-2xl sm:text-4xl font-black text-[#0C4A6E]">
