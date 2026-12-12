@@ -139,6 +139,23 @@ const getGradeColor = (grade: string) => {
 const getSchoolWebsite = (report: any) => report.school?.website?.replace(/^https?:\/\//, '') || ''
 const getFormTeacherName = (report: any) => report.formTeacher?.displayName || `${report.class?.name || 'Class'} Form Teacher`
 
+const psychomotorScaleLabels: Record<number, string> = { 5: 'Excellent', 4: 'Very Good', 3: 'Good', 2: 'Fair', 1: 'Poor' }
+const getPsychomotorRows = (report: any) => {
+  const skills = report?.psychomotorSkills || []
+  const ratings = report?.psychomotor || {}
+  return skills
+    .filter((skill: any) => {
+      const value = ratings[skill.key]
+      return value !== undefined && value !== null && value !== ''
+    })
+    .map((skill: any) => ({
+      key: skill.key,
+      label: skill.label,
+      value: Number(ratings[skill.key]),
+      scale: psychomotorScaleLabels[Number(ratings[skill.key])] || ''
+    }))
+}
+
 
 const handlePrintAll = (existingPopup?: Window | null) => {
   const popup = existingPopup && !existingPopup.closed ? existingPopup : null
@@ -340,6 +357,21 @@ const handlePrintAll = (existingPopup?: Window | null) => {
       #print-area-section .cumulative-grid { gap: 1.5mm !important; }
       #print-area-section .cumulative-card { padding: 1.5mm 2mm !important; border-radius: 1.5mm !important; }
 
+      #print-area-section .psychomotor-section { padding: 3mm 8mm 0 !important; margin-top: 0 !important; }
+      #print-area-section .psychomotor-grid { gap: 1.5mm !important; }
+      #print-area-section .psychomotor-item {
+        padding: 1.2mm 2mm !important;
+        border-radius: 1.5mm !important;
+        gap: 1.5mm !important;
+      }
+      #print-area-section .psychomotor-label { font-size: 8pt !important; }
+      #print-area-section .psychomotor-value {
+        min-width: 5mm !important;
+        padding: 0.4mm 1.5mm !important;
+        font-size: 8pt !important;
+      }
+      #print-area-section .psychomotor-scale { font-size: 7pt !important; }
+
       #print-area-section .remarks-section {
         margin-top: 0 !important;
         padding: 3mm 8mm !important;
@@ -373,6 +405,7 @@ const handlePrintAll = (existingPopup?: Window | null) => {
       #print-area-section .print-card[data-fit-level="compact"] .student-band,
       #print-area-section .print-card[data-fit-level="compact"] .performance-summary,
       #print-area-section .print-card[data-fit-level="compact"] .result-section,
+      #print-area-section .print-card[data-fit-level="compact"] .psychomotor-section,
       #print-area-section .print-card[data-fit-level="compact"] .cumulative-section,
       #print-area-section .print-card[data-fit-level="compact"] .remarks-section {
         padding-top: 2mm !important;
@@ -929,6 +962,21 @@ onMounted(fetchStudents)
             </div>
           </section>
 
+          <!-- Psychomotor Domain (recorded by the form teacher) -->
+          <section v-if="getPsychomotorRows(report).length" class="psychomotor-section">
+            <div class="section-title">
+              <span>Psychomotor Domain</span>
+              <strong>Skills Assessment · 1–5</strong>
+            </div>
+            <div class="psychomotor-grid">
+              <div v-for="row in getPsychomotorRows(report)" :key="row.key" class="psychomotor-item">
+                <span class="psychomotor-label">{{ row.label }}</span>
+                <span class="psychomotor-value">{{ row.value }}</span>
+                <span class="psychomotor-scale">{{ row.scale }}</span>
+              </div>
+            </div>
+          </section>
+
           <!-- Cumulative Record -->
           <section v-if="report.cumulative" class="cumulative-section">
             <div class="section-title">
@@ -1318,9 +1366,59 @@ onMounted(fetchStudents)
 
 /* Section Title */
 .result-section,
+.psychomotor-section,
 .cumulative-section,
 .remarks-section {
   padding: 26px 38px 0;
+}
+
+/* Psychomotor Domain */
+.psychomotor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.psychomotor-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 8px 12px;
+  background: #f8fafc;
+}
+
+.psychomotor-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 800;
+  color: #334155;
+  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif;
+}
+
+.psychomotor-value {
+  flex: 0 0 auto;
+  display: inline-flex;
+  min-width: 28px;
+  justify-content: center;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #581c87;
+  background: linear-gradient(135deg, #f3e8ff, #e9d5ff);
+  border: 2px solid #d8b4fe;
+}
+
+.psychomotor-scale {
+  flex: 0 0 auto;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #64748b;
 }
 
 .section-title {
@@ -1958,13 +2056,27 @@ td {
   .stat-card strong { font-size: 20px !important; margin-top: 2px !important; }
 
   /* ---- SECTION TITLE ---- */
-  .result-section {
+  .result-section,
+  .psychomotor-section {
     padding: 6px 16px 0 !important;
   }
 
   .section-title { margin-bottom: 6px !important; }
   .section-title strong { font-size: 12px !important; }
   .section-title span { font-size: 9px !important; }
+
+  /* ---- PSYCHOMOTOR DOMAIN ---- */
+  .psychomotor-grid { gap: 4px !important; }
+  .psychomotor-item {
+    padding: 3px 8px !important;
+    border-radius: 6px !important;
+    gap: 6px !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+  .psychomotor-label { font-size: 10px !important; }
+  .psychomotor-value { min-width: 18px !important; padding: 1px 6px !important; font-size: 11px !important; }
+  .psychomotor-scale { font-size: 8px !important; }
 
   /* ---- TABLE ---- */
   .table-frame {

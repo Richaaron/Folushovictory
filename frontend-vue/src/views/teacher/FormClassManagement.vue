@@ -65,6 +65,24 @@ const editedStudent = ref({
 
 const allSubjects = ref<any[]>([])
 
+// Psychomotor domain skills (must match backend PsychomotorSkills).
+const psychomotorSkills = [
+  { key: 'handwriting', label: 'Handwriting' },
+  { key: 'drawing', label: 'Drawing & Painting' },
+  { key: 'sports', label: 'Sports & Games' },
+  { key: 'tools', label: 'Handling of Tools' },
+  { key: 'music', label: 'Musical Skills' },
+  { key: 'speech', label: 'Speech & Communication' }
+]
+const psychomotorScale = [
+  { value: 5, label: '5 · Excellent' },
+  { value: 4, label: '4 · Very Good' },
+  { value: 3, label: '3 · Good' },
+  { value: 2, label: '2 · Fair' },
+  { value: 1, label: '1 · Poor' }
+]
+const savingPsychomotor = ref(false)
+
 const fetchSubjects = async () => {
   try {
     const { data } = await api.get('/api/teacher/subjects')
@@ -120,7 +138,8 @@ const fetchStudents = async () => {
     })
     students.value = studentsResp.data.students.map((s: any) => ({
       ...s,
-      remark: s.remark || ''
+      remark: s.remark || '',
+      psychomotor: s.psychomotor && typeof s.psychomotor === 'object' ? { ...s.psychomotor } : {}
     }))
     canAddStudents.value = !!studentsResp.data.canAddStudents
     currentClass.value = studentsResp.data.class
@@ -262,6 +281,46 @@ const saveAllRemarks = async () => {
     error.value = 'Failed to save remarks'
   } finally {
     saving.value = false
+  }
+}
+
+const psychomotorFilledCount = (student: any) =>
+  psychomotorSkills.filter((skill) => {
+    const value = student.psychomotor?.[skill.key]
+    return value !== undefined && value !== null && value !== ''
+  }).length
+
+const handleSavePsychomotor = async (student: any) => {
+  try {
+    await api.post('/api/teacher/psychomotor', {
+      session: session.value,
+      term: term.value,
+      studentId: student.studentId,
+      ratings: student.psychomotor || {}
+    })
+    return true
+  } catch (err) {
+    console.error('Error saving psychomotor:', err)
+    return false
+  }
+}
+
+const saveAllPsychomotor = async () => {
+  savingPsychomotor.value = true
+  error.value = ''
+  success.value = false
+  try {
+    const results = await Promise.all(students.value.map((s) => handleSavePsychomotor(s)))
+    if (results.every(Boolean)) {
+      success.value = true
+      setTimeout(() => { success.value = false }, 3000)
+    } else {
+      error.value = 'Some psychomotor records failed to save'
+    }
+  } catch (err) {
+    error.value = 'Failed to save psychomotor records'
+  } finally {
+    savingPsychomotor.value = false
   }
 }
 
@@ -638,6 +697,98 @@ onMounted(async () => {
             </tbody>
           </table>
         </div>
+      </div>
+    </div>
+
+    <!-- Psychomotor Domain -->
+    <div class="bg-white rounded-2xl border-2 border-[#BAE6FD] shadow-sm overflow-hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 sm:p-6 border-b-2 border-sky-100">
+        <div>
+          <h2 class="text-lg font-black text-[#0C4A6E] tracking-tight">Psychomotor Domain</h2>
+          <p class="text-xs font-bold text-slate-600 mt-0.5">Rate each student 5 (Excellent) down to 1 (Poor). Ratings appear on the report card.</p>
+        </div>
+        <button
+          @click="saveAllPsychomotor"
+          :disabled="savingPsychomotor || !students.length"
+          class="w-full sm:w-auto flex items-center justify-center gap-2 rounded-xl bg-sky-700 hover:bg-sky-800 active:bg-sky-900 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-md transition disabled:opacity-50"
+        >
+          <Loader2 v-if="savingPsychomotor" class="w-4 h-4 animate-spin text-white" />
+          <Save v-else class="w-4 h-4 text-white" />
+          <span>{{ savingPsychomotor ? 'Saving...' : 'Save Psychomotor' }}</span>
+        </button>
+      </div>
+
+      <div v-if="loading" class="p-12 flex items-center justify-center">
+        <Loader2 class="w-8 h-8 text-sky-800 animate-spin" />
+      </div>
+      <div v-else-if="!students.length" class="p-12 text-center text-slate-600 font-bold">
+        No students found in this class.
+      </div>
+
+      <!-- Desktop matrix -->
+      <div v-else class="hidden sm:block overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-sky-50 border-b-2 border-sky-200">
+              <th class="px-4 py-3 text-xs font-black uppercase tracking-wider text-[#0C4A6E]">Student</th>
+              <th
+                v-for="skill in psychomotorSkills"
+                :key="skill.key"
+                class="px-3 py-3 text-[10px] font-black uppercase tracking-wider text-[#0C4A6E] text-center"
+              >{{ skill.label }}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-sky-100 bg-white">
+            <tr v-for="st in students" :key="st.studentId" class="hover:bg-sky-50/50 transition-colors">
+              <td class="px-4 py-3 min-w-[200px]">
+                <p class="text-sm font-black text-slate-900">{{ st.lastName }} {{ st.firstName }}</p>
+                <p class="text-[10px] font-bold text-[#0C4A6E] uppercase tracking-wider">{{ st.studentId }}</p>
+              </td>
+              <td v-for="skill in psychomotorSkills" :key="skill.key" class="px-3 py-3 text-center">
+                <select
+                  v-model.number="st.psychomotor[skill.key]"
+                  class="w-16 px-2 py-1.5 bg-white border-2 border-slate-300 rounded-lg text-xs font-black text-slate-900 outline-none focus:border-sky-600"
+                >
+                  <option value="">—</option>
+                  <option v-for="opt in psychomotorScale" :key="opt.value" :value="opt.value">{{ opt.value }}</option>
+                </select>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile cards -->
+      <div v-if="!loading && students.length" class="sm:hidden p-3.5 space-y-4">
+        <div
+          v-for="st in students"
+          :key="st.studentId"
+          class="bg-white rounded-2xl border-2 border-[#BAE6FD] p-4 shadow-sm space-y-3"
+        >
+          <div class="flex items-center justify-between pb-2 border-b border-sky-100">
+            <p class="text-sm font-black text-slate-900 truncate">{{ st.lastName }} {{ st.firstName }}</p>
+            <span class="text-[10px] font-black uppercase tracking-wider text-[#0C4A6E] shrink-0">{{ psychomotorFilledCount(st) }}/{{ psychomotorSkills.length }} rated</span>
+          </div>
+          <div class="grid grid-cols-1 gap-2.5">
+            <div v-for="skill in psychomotorSkills" :key="skill.key" class="flex items-center justify-between gap-3">
+              <label class="text-[11px] font-black uppercase tracking-wider text-[#0C4A6E]">{{ skill.label }}</label>
+              <select
+                v-model.number="st.psychomotor[skill.key]"
+                class="w-40 px-2.5 py-2 bg-white border-2 border-slate-300 rounded-lg text-xs font-bold text-slate-900 outline-none focus:border-sky-600 min-h-[40px]"
+              >
+                <option value="">Not rated</option>
+                <option v-for="opt in psychomotorScale" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <button
+          @click="saveAllPsychomotor"
+          :disabled="savingPsychomotor"
+          class="w-full py-3 rounded-xl bg-sky-700 hover:bg-sky-800 active:bg-sky-900 text-white text-xs font-black uppercase tracking-wider shadow-md transition disabled:opacity-50"
+        >
+          {{ savingPsychomotor ? 'Saving...' : 'Save Psychomotor' }}
+        </button>
       </div>
     </div>
 

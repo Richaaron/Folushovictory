@@ -1,5 +1,5 @@
 import express from "express";
-import { Roles } from "../constants.js";
+import { Roles, PsychomotorSkills } from "../constants.js";
 import { authRequired } from "../middleware/auth.js";
 import { asyncHandler } from "../http.js";
 import { getClassById } from "../repos/classes.js";
@@ -364,6 +364,8 @@ async function buildStudentReport({ student, cls, session, term }) {
     resumptionDate: meta?.resumptionDate || "",
     teacherRemark: remarks?.teacherRemark || autoRemarks.teacherRemark,
     principalRemark: remarks?.principalRemark || autoRemarks.principalRemark,
+    psychomotor: remarks?.psychomotor && Object.keys(remarks.psychomotor).length ? remarks.psychomotor : {},
+    psychomotorSkills: PsychomotorSkills,
     result: row
   };
 }

@@ -203,6 +203,23 @@ const schoolWebsite = computed(() => data.value?.school?.website?.replace(/^http
 const formTeacherName = computed(() => data.value?.formTeacher?.displayName || `${data.value?.class?.name || 'Class'} Form Teacher`)
 const subjectRows = computed(() => data.value?.result?.perSubject || [])
 
+const psychomotorScaleLabels: Record<number, string> = { 5: 'Excellent', 4: 'Very Good', 3: 'Good', 2: 'Fair', 1: 'Poor' }
+const psychomotorRows = computed(() => {
+  const skills = data.value?.psychomotorSkills || []
+  const ratings = data.value?.psychomotor || {}
+  return skills
+    .filter((skill: any) => {
+      const value = ratings[skill.key]
+      return value !== undefined && value !== null && value !== ''
+    })
+    .map((skill: any) => ({
+      key: skill.key,
+      label: skill.label,
+      value: Number(ratings[skill.key]),
+      scale: psychomotorScaleLabels[Number(ratings[skill.key])] || ''
+    }))
+})
+
 // 3D radar data: one axis per subject, using the subject total score.
 const radarItems = computed(() =>
   subjectRows.value.map((sub: any) => ({
@@ -457,6 +474,21 @@ onMounted(fetchData)
             </dl>
             <p v-if="sub.remark" class="mt-3 break-words text-xs leading-relaxed text-gray-300">{{ sub.remark }}</p>
           </article>
+        </div>
+      </section>
+
+      <!-- Psychomotor Domain (recorded by the form teacher) -->
+      <section v-if="psychomotorRows.length" class="psychomotor-section">
+        <div class="section-title">
+          <span>Psychomotor Domain</span>
+          <strong>Skills Assessment · 1–5</strong>
+        </div>
+        <div class="psychomotor-grid">
+          <div v-for="row in psychomotorRows" :key="row.key" class="psychomotor-item">
+            <span class="psychomotor-label">{{ row.label }}</span>
+            <span class="psychomotor-value">{{ row.value }}</span>
+            <span class="psychomotor-scale">{{ row.scale }}</span>
+          </div>
         </div>
       </section>
 
@@ -1262,6 +1294,59 @@ td {
   }
 }
 
+/* Psychomotor Domain */
+.psychomotor-section {
+  padding: 26px 38px 0;
+}
+
+.psychomotor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.psychomotor-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 8px 12px;
+  background: #f8fafc;
+}
+
+.psychomotor-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 800;
+  color: #334155;
+  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif;
+}
+
+.psychomotor-value {
+  flex: 0 0 auto;
+  display: inline-flex;
+  min-width: 28px;
+  justify-content: center;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #581c87;
+  background: linear-gradient(135deg, #f3e8ff, #e9d5ff);
+  border: 2px solid #d8b4fe;
+}
+
+.psychomotor-scale {
+  flex: 0 0 auto;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #64748b;
+}
+
 /* Print Styles */
 @page {
   size: A4;
@@ -1430,14 +1515,39 @@ td {
   /* Avoid page breaks inside critical sections */
   .report-header,
   .table-frame,
+  .psychomotor-section,
   .remarks-section,
   .report-footer {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
-  .table-frame {
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
+
+  /* Psychomotor domain: keep visually compact so the report stays on one page */
+  .psychomotor-section {
+    padding: 10px 8px 0 !important;
+  }
+  .psychomotor-section .section-title {
+    margin-bottom: 6px !important;
+  }
+  .psychomotor-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 6px !important;
+  }
+  .psychomotor-item {
+    padding: 4px 8px !important;
+    border-radius: 8px !important;
+    gap: 6px !important;
+  }
+  .psychomotor-label {
+    font-size: 11px !important;
+  }
+  .psychomotor-value {
+    min-width: 22px !important;
+    padding: 2px 6px !important;
+    font-size: 12px !important;
+  }
+  .psychomotor-scale {
+    font-size: 9px !important;
   }
 
   /* Hide less-critical sections to force single-page output */

@@ -1,6 +1,6 @@
 import express from "express";
 import { randomUUID } from "crypto";
-import { Roles, TraitRatings } from "../constants.js";
+import { Roles, TraitRatings, PsychomotorSkills } from "../constants.js";
 import { authRequired, requireRole } from "../middleware/auth.js";
 import { asyncHandler } from "../http.js";
 import { listAssignmentsByTeacher, getAssignmentByTriplet } from "../repos/assignments.js";
@@ -10,7 +10,7 @@ import { listStudentsByClass, listStudentsForSessionClass, getStudentById, creat
 import { validateStudentUpdatePayload, validateStudentPayload } from "../validation.js";
 import { isPublished } from "../repos/publishes.js";
 import { upsertNumericScore, upsertTraitScore } from "../repos/scores.js";
-import { setTeacherRemark, listRemarksForStudents } from "../repos/remarks.js";
+import { setTeacherRemark, listRemarksForStudents, setPsychomotor } from "../repos/remarks.js";
 import { setReleaseStatus, listReleasesForClass } from "../repos/releases.js";
 import { getSchoolSettings } from "../repos/config.js";
 import { generateStudentId, generateParentUsername } from "../ids.js";
@@ -447,9 +447,17 @@ teacherRouter.get(
       return acc;
     }, {});
 
+    const psychomotorMap = remarks.reduce((acc, remark) => {
+      if (remark.psychomotor && typeof remark.psychomotor === "object") {
+        acc[remark.studentId] = remark.psychomotor;
+      }
+      return acc;
+    }, {});
+
     const enrichedStudents = students.map((student) => ({
       ...student,
       remark: remarkMap[student.studentId] || "",
+      psychomotor: psychomotorMap[student.studentId] || {},
       released: !!releaseStatuses[student.studentId]
     }));
 
@@ -636,6 +644,53 @@ teacherRouter.post(
       resourceId: String(studentId)
     }).catch((error) => console.error("Activity log failed:", error));
     return res.json({ ok: true });
+  })
+);
+
+teacherRouter.post(
+  "/psychomotor",
+  asyncHandler(async (req, res) => {
+    const { session, term, studentId, ratings } = req.body || {};
+    if (!session || !term || !studentId || !ratings || typeof ratings !== "object") {
+      return res.status(400).json({ error: "Missing fields" });
+    }
+
+    // Authorization check: Teacher must be form teacher of the student's class
+    const student = await getStudentById(studentId);
+    if (!student) return res.status(404).json({ error: "Student not found" });
+    if (!student.classId) return res.status(400).json({ error: "Student record is missing classId" });
+    const cls = await getClassById(student.classId);
+    if (!cls || cls.formTeacherUsername !== req.user.username) {
+      return res.status(403).json({ error: "Only the form teacher can record psychomotor skills" });
+    }
+
+    const cleaned = {};
+    for (const skill of PsychomotorSkills) {
+      const raw = ratings[skill.key];
+      if (raw === undefined || raw === null || raw === "") continue;
+      const value = Number(raw);
+      if (!Number.isInteger(value) || value < 1 || value > 5) {
+        return res.status(400).json({ error: `Invalid rating for ${skill.label}` });
+      }
+      cleaned[skill.key] = value;
+    }
+
+    await setPsychomotor({
+      session: String(session),
+      term: String(term),
+      studentId: String(studentId),
+      classId: String(student.classId),
+      psychomotor: cleaned
+    });
+    void logActivity({
+      actor: req.user.username,
+      role: req.user.role,
+      action: "Recorded psychomotor skills",
+      details: { session: String(session), term: String(term), studentId: String(studentId), skillCount: Object.keys(cleaned).length },
+      resourceType: "psychomotor",
+      resourceId: String(studentId)
+    }).catch((error) => console.error("Activity log failed:", error));
+    return res.json({ ok: true, psychomotor: cleaned });
   })
 );
 

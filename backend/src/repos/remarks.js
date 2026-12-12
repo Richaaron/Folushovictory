@@ -24,6 +24,22 @@ export async function setPrincipalRemark({ session, term, studentId, principalRe
   });
 }
 
+/**
+ * Stores the form teacher's psychomotor ratings for a student.
+ * `psychomotor` is a map of skillKey -> 1-5 rating. Reuses the remarks row
+ * (and its existing `psychomotor` JSON column) so no extra table is needed.
+ */
+export async function setPsychomotor({ session, term, studentId, classId, psychomotor }) {
+  const payload = {
+    session,
+    term,
+    studentId,
+    psychomotor: psychomotor && typeof psychomotor === "object" ? psychomotor : {}
+  };
+  if (classId) payload.classId = classId;
+  return SafeDatabase.upsert("remarks", remarkId({ session, term, studentId }), payload);
+}
+
 export async function listRemarksForStudents({ session, term, studentIds }) {
   if (!session || !term || !Array.isArray(studentIds) || studentIds.length === 0) return [];
   const { data } = await SafeDatabase.query(
@@ -38,7 +54,8 @@ export async function listRemarksForStudents({ session, term, studentIds }) {
   return data.map((entry) => ({
     ...entry,
     teacherRemark: entry.teacherRemarks || entry.teacherRemark || "",
-    principalRemark: entry.principalRemarks || entry.principalRemark || ""
+    principalRemark: entry.principalRemarks || entry.principalRemark || "",
+    psychomotor: entry.psychomotor && typeof entry.psychomotor === "object" ? entry.psychomotor : {}
   }));
 }
 
@@ -48,7 +65,8 @@ export async function getRemarks({ session, term, studentId }) {
     return {
       ...data,
       teacherRemark: data.teacherRemarks || data.teacherRemark || "",
-      principalRemark: data.principalRemarks || data.principalRemark || ""
+      principalRemark: data.principalRemarks || data.principalRemark || "",
+      psychomotor: data.psychomotor && typeof data.psychomotor === "object" ? data.psychomotor : {}
     };
   } catch (error) {
     if (error.statusCode === 404) return null;
