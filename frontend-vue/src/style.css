@@ -242,7 +242,7 @@ button[class*="bg-blue-50"],
 button[class*="bg-emerald-50"],
 button[class*="bg-amber-50"],
 button[class*="bg-transparent"],
-button:not([class*="bg-"]) {
+button:not([class*="bg-"]):not([class*="fm-"]):not(.neon-btn):not(.chalkboard-btn) {
   color: var(--text-heading) !important;
 }
 
@@ -255,7 +255,7 @@ button[class*="bg-blue-50"] *,
 button[class*="bg-emerald-50"] *,
 button[class*="bg-amber-50"] *,
 button[class*="bg-transparent"] *,
-button:not([class*="bg-"]) * {
+button:not([class*="bg-"]):not([class*="fm-"]):not(.neon-btn):not(.chalkboard-btn) * {
   color: inherit !important;
 }
 

@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { 
-  BookOpen, 
-  ClipboardCheck, 
-  ArrowRight, 
-  Clock, 
-  Award, 
-  Loader2, 
+import {
+  BookOpen,
+  ArrowRight,
+  Loader2,
   Lock,
-  Users
+  Users,
+  Award
 } from 'lucide-vue-next'
 import { useAuthStore } from '../../stores/authStore'
 import api from '../../services/api'
@@ -26,9 +24,9 @@ const currentTerm = ref('First')
 const roleDescription = computed(() => {
   const isForm = formClasses.value.length > 0
   const isSubject = assignments.value.length > 0
-  if (isForm && isSubject) return 'Form & Subject Teacher • Full Academic & Pastoral Oversight'
-  if (isForm) return 'Form Teacher • Class Management, Pastoral Care & Remarks'
-  if (isSubject) return 'Subject Teacher • Continuous Assessment & Examination Specialist'
+  if (isForm && isSubject) return 'Form & Subject Teacher'
+  if (isForm) return 'Form Teacher'
+  if (isSubject) return 'Subject Teacher'
   return 'Faculty Portal'
 })
 
@@ -44,7 +42,7 @@ const fetchData = async () => {
       api.get('/api/teacher/form-classes'),
       api.get('/api/config/school')
     ])
-    
+
     const enrichedAssignments = (assignResp.data.assignments || []).map((a: any) => ({
       ...a,
       isPrimary: (a.level || '').toLowerCase().includes('primary') || (a.className || '').toLowerCase().includes('primary'),
@@ -60,7 +58,7 @@ const fetchData = async () => {
     }
     assignments.value = Array.from(uniqueAssignments.values())
     formClasses.value = formResp.data.classes || []
-    
+
     if (schoolResp.data) {
       currentSession.value = schoolResp.data.currentSession || ''
       currentTerm.value = schoolResp.data.currentTerm || 'First'
@@ -76,227 +74,426 @@ onMounted(fetchData)
 </script>
 
 <template>
-  <div class="space-y-6 text-[#0F172A]">
-    
-    <!-- Welcome Header Card -->
-    <div class="bg-white/95 backdrop-blur-md rounded-2xl border-2 border-[#BAE6FD] p-5 sm:p-7 shadow-md">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-        <div class="flex items-center gap-3.5 sm:gap-4">
-          <div class="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-amber-100 border-2 border-amber-300 flex items-center justify-center shrink-0 text-amber-700 shadow-sm">
-            <Award class="w-6 h-6 sm:w-7 sm:h-7" />
-          </div>
-          <div>
-            <div class="flex items-center gap-2 mb-1">
-              <span class="text-xs font-black uppercase tracking-wider bg-sky-100 text-sky-900 border border-sky-300 px-2.5 py-0.5 rounded-full shadow-xs">
-                Faculty Portal
-              </span>
-              <span v-if="currentSession" class="text-xs font-black text-amber-900 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                {{ currentSession }} • {{ currentTerm }} Term
-              </span>
-            </div>
-            <h1 class="text-xl sm:text-2xl lg:text-3xl font-black text-[#0C4A6E]">
-              Welcome, {{ authStore.user?.displayName || 'Educator' }}
-            </h1>
-            <p class="text-xs sm:text-sm font-bold text-slate-700 mt-0.5">
-              {{ roleDescription }}
-            </p>
-          </div>
-        </div>
+  <div class="fm-page">
 
-        <div class="flex flex-wrap items-center gap-2">
-          <span v-if="formClasses.length > 0" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-sky-100 text-sky-900 border border-sky-300 shadow-xs">
-            Form Teacher · {{ formClasses.length }} {{ formClasses.length === 1 ? 'Class' : 'Classes' }}
-          </span>
-          <span v-if="assignments.length > 0" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300 shadow-xs">
-            {{ assignments.length }} Subjects Assigned
-          </span>
-          <router-link
-            to="/teacher/settings"
-            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black bg-white hover:bg-sky-50 border-2 border-slate-300 text-slate-800 transition-colors shadow-xs"
-          >
-            <Lock class="w-3.5 h-3.5 text-slate-600" />
+    <!-- Header -->
+    <div class="fm-card fm-header">
+      <div class="fm-header-main">
+        <div>
+          <h1 class="fm-title">Welcome, {{ authStore.user?.displayName || 'Educator' }}</h1>
+          <p class="fm-sub">{{ roleDescription }}</p>
+        </div>
+        <div class="fm-header-actions">
+          <span v-if="currentSession" class="fm-badge">{{ currentSession }} · {{ currentTerm }} Term</span>
+          <router-link to="/teacher/settings" class="fm-btn fm-btn-secondary">
+            <Lock class="fm-icon" />
             <span>Settings</span>
           </router-link>
         </div>
       </div>
+    </div>
 
-      <!-- Quick Metrics Row -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mt-5 pt-5 border-t border-[#BAE6FD]">
-        <div class="bg-sky-50/70 rounded-xl p-4 border border-[#BAE6FD] flex items-center justify-between">
-          <div>
-            <p class="text-xs font-black uppercase tracking-wider text-slate-700">Subject Allocations</p>
-            <p class="text-2xl sm:text-3xl font-black text-sky-700 mt-0.5">{{ assignments.length }}</p>
-            <p class="text-xs font-bold text-slate-600 mt-0.5">Subjects ready for mark entry</p>
-          </div>
-          <div class="h-11 w-11 rounded-xl bg-white border border-[#BAE6FD] shadow-sm flex items-center justify-center text-sky-700">
-            <BookOpen class="w-6 h-6" />
-          </div>
+    <!-- Loading -->
+    <div v-if="loading" class="fm-loading">
+      <Loader2 class="fm-spinner" />
+    </div>
+
+    <template v-else>
+
+      <!-- Summary -->
+      <div class="fm-stats">
+        <div class="fm-stat">
+          <p class="fm-stat-label">Form Classes</p>
+          <p class="fm-stat-value">{{ formClasses.length }}</p>
+          <p class="fm-stat-hint">Classes you lead</p>
         </div>
-
-        <div class="bg-amber-50/70 rounded-xl p-4 border border-amber-200 flex items-center justify-between">
-          <div>
-            <p class="text-xs font-black uppercase tracking-wider text-slate-700">Pastoral Care Students</p>
-            <p class="text-2xl sm:text-3xl font-black text-amber-700 mt-0.5">
-              {{ formClasses.reduce((acc, c) => acc + (c.studentIds?.length || 0), 0) }}
-            </p>
-            <p class="text-xs font-bold text-slate-600 mt-0.5">Learners enrolled in your form classes</p>
-          </div>
-          <div class="h-11 w-11 rounded-xl bg-white border border-amber-200 shadow-sm flex items-center justify-center text-amber-600">
-            <Users class="w-6 h-6" />
-          </div>
+        <div class="fm-stat">
+          <p class="fm-stat-label">Learners</p>
+          <p class="fm-stat-value">{{ totalFormStudents }}</p>
+          <p class="fm-stat-hint">In your form classes</p>
+        </div>
+        <div class="fm-stat">
+          <p class="fm-stat-label">Subject Allocations</p>
+          <p class="fm-stat-value">{{ assignments.length }}</p>
+          <p class="fm-stat-hint">Subjects for mark entry</p>
         </div>
       </div>
-    </div>
 
-    <!-- Loading State -->
-    <div v-if="loading" class="flex items-center justify-center min-h-[250px]">
-      <Loader2 class="w-10 h-10 text-sky-700 animate-spin" />
-    </div>
-
-    <!-- Main Content Layout -->
-    <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-      
-      <!-- Left Column: Subject Allocations (8 cols on desktop) -->
-      <div class="lg:col-span-8 space-y-5">
-        <div class="bg-white/95 rounded-2xl border-2 border-[#BAE6FD] p-5 sm:p-6 shadow-md">
-          <div class="flex items-center justify-between pb-4 mb-4 border-b border-[#BAE6FD]">
-            <div class="flex items-center gap-3">
-              <div class="h-10 w-10 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center shadow-xs">
-                <ClipboardCheck class="w-5 h-5" />
-              </div>
-              <div>
-                <h2 class="text-sm sm:text-base font-black text-[#0C4A6E]">Score Entry Allocations</h2>
-                <p class="text-xs font-bold text-slate-600">Select a subject to enter Continuous Assessment or Exam scores</p>
-              </div>
-            </div>
-
-            <span class="text-xs font-black text-emerald-900 bg-emerald-100 border border-emerald-300 px-3 py-1 rounded-full shadow-xs">
-              {{ assignments.length }} Ready
-            </span>
+      <!-- Form Classes (primary) -->
+      <section v-if="formClasses.length > 0" class="fm-card fm-section">
+        <div class="fm-section-head">
+          <div class="fm-section-title">
+            <Award class="fm-icon" />
+            <h2>My Form Classes</h2>
           </div>
+          <span class="fm-count">{{ formClasses.length }} {{ formClasses.length === 1 ? 'Class' : 'Classes' }}</span>
+        </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <div 
-              v-for="item in assignments" 
-              :key="item.id"
-              class="bg-sky-50/60 rounded-2xl p-4 sm:p-5 border-2 border-[#BAE6FD] hover:border-amber-400 hover:bg-white hover:shadow-lg transition-all flex flex-col justify-between group"
+        <div class="fm-grid">
+          <button
+            v-for="cls in formClasses"
+            :key="cls.id"
+            type="button"
+            class="fm-class-card"
+            @click="router.push({ name: 'teacher-form-class', params: { classId: cls.id }, query: { className: cls.name } })"
+          >
+            <div>
+              <p class="fm-class-name">{{ cls.name }}</p>
+              <p class="fm-class-meta">{{ cls.studentIds?.length || 0 }} students enrolled</p>
+            </div>
+            <ArrowRight class="fm-icon" />
+          </button>
+        </div>
+      </section>
+
+      <!-- Subject Allocations (secondary) -->
+      <section v-if="assignments.length > 0" class="fm-card fm-section">
+        <div class="fm-section-head">
+          <div class="fm-section-title">
+            <BookOpen class="fm-icon" />
+            <h2>Score Entry</h2>
+          </div>
+          <span class="fm-count">{{ assignments.length }} Subject{{ assignments.length === 1 ? '' : 's' }}</span>
+        </div>
+
+        <div class="fm-grid">
+          <div
+            v-for="item in assignments"
+            :key="item.id"
+            class="fm-subject-card"
+          >
+            <div class="fm-subject-top">
+              <span class="fm-tag">{{ item.className }}</span>
+              <span v-if="item.isNursery" class="fm-tag fm-tag-gold">Nursery</span>
+              <span v-else-if="item.isPrimary" class="fm-tag fm-tag-green">Primary</span>
+            </div>
+            <p class="fm-subject-name">{{ item.subjectName }}</p>
+            <button
+              type="button"
+              class="fm-btn fm-btn-primary fm-btn-block"
+              @click="router.push({
+                name: 'teacher-scores',
+                params: { id: item.id },
+                query: {
+                  classId: item.classId,
+                  subjectId: item.subjectId,
+                  className: item.className,
+                  subjectName: item.subjectName,
+                  isPrimary: item.isPrimary ? 'true' : 'false',
+                  session: currentSession,
+                  term: currentTerm
+                }
+              })"
             >
-              <div>
-                <div class="flex items-center justify-between mb-2">
-                  <span class="text-xs font-black text-sky-900 uppercase tracking-wider bg-white px-2.5 py-1 rounded-md border border-[#BAE6FD] shadow-xs">
-                    {{ item.className }}
-                  </span>
-                  <span v-if="item.isNursery" class="text-xs font-black bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded shadow-xs">
-                    Nursery
-                  </span>
-                  <span v-else-if="item.isPrimary" class="text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300 px-2 py-0.5 rounded shadow-xs">
-                    Primary
-                  </span>
-                </div>
-                <h3 class="text-sm sm:text-base font-black text-[#0F172A] group-hover:text-sky-700 transition-colors leading-snug">
-                  {{ item.subjectName }}
-                </h3>
-              </div>
-
-              <button 
-                @click="router.push({ 
-                  name: 'teacher-scores', 
-                  params: { id: item.id },
-                  query: { 
-                    classId: item.classId, 
-                    subjectId: item.subjectId,
-                    className: item.className,
-                    subjectName: item.subjectName,
-                    isPrimary: item.isPrimary ? 'true' : 'false',
-                    session: currentSession,
-                    term: currentTerm
-                  }
-                })"
-                class="mt-4 w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-sky-600 to-sky-700 hover:from-sky-700 hover:to-sky-800 text-white text-xs font-black transition-all flex items-center justify-center gap-1.5 shadow-md active:scale-95"
-              >
-                <span class="text-white">Enter Scores</span>
-                <ArrowRight class="w-3.5 h-3.5 text-white" />
-              </button>
-            </div>
-
-            <div v-if="assignments.length === 0" class="col-span-full py-12 text-center text-slate-600 bg-sky-50/60 rounded-2xl border-2 border-dashed border-[#BAE6FD]">
-              <BookOpen class="w-10 h-10 mx-auto mb-2 text-sky-400" />
-              <p class="text-sm font-black text-[#0F172A]">No subject assignments found.</p>
-              <p class="text-xs font-bold mt-1 text-slate-600">Please contact school administration to allocate subjects to your staff account.</p>
-            </div>
+              <span>Enter Scores</span>
+              <ArrowRight class="fm-icon" />
+            </button>
           </div>
         </div>
+      </section>
+
+      <!-- Empty state -->
+      <div v-if="formClasses.length === 0 && assignments.length === 0" class="fm-card fm-empty">
+        <Users class="fm-empty-icon" />
+        <p class="fm-empty-title">Nothing assigned yet</p>
+        <p class="fm-empty-text">You have no form classes or subject allocations. Please contact school administration.</p>
       </div>
 
-      <!-- Right Column: Form Classes & Guidelines (4 cols on desktop) -->
-      <div class="lg:col-span-4 space-y-4">
-        
-        <!-- Form Classes Card -->
-        <div class="bg-white/95 rounded-2xl border-2 border-[#BAE6FD] p-5 sm:p-6 shadow-md space-y-4">
-          <div class="flex items-center justify-between pb-3 border-b border-[#BAE6FD]">
-            <div class="flex items-center gap-2">
-              <div class="h-9 w-9 rounded-xl bg-amber-100 text-amber-800 border border-amber-300 flex items-center justify-center shadow-xs">
-                <Award class="w-5 h-5" />
-              </div>
-              <h3 class="text-sm font-black text-[#0C4A6E]">Form Classes</h3>
-            </div>
-            <span class="text-xs font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">{{ formClasses.length }} {{ formClasses.length === 1 ? 'Class' : 'Classes' }}</span>
-          </div>
-
-          <p v-if="formClasses.length > 1" class="text-[11px] font-bold text-slate-600 bg-amber-50/70 border border-amber-200 rounded-xl px-3 py-2">
-            You are form teacher for <strong>{{ formClasses.length }} classes</strong> with <strong>{{ totalFormStudents }} learners</strong> in your pastoral care.
-          </p>
-
-          <div class="space-y-2">
-            <div 
-              v-for="cls in formClasses" 
-              :key="cls.id"
-              @click="router.push({ name: 'teacher-form-class', params: { classId: cls.id }, query: { className: cls.name } })"
-              class="p-3.5 rounded-xl bg-sky-50/70 hover:bg-sky-100 border border-[#BAE6FD] hover:border-amber-400 transition-all cursor-pointer flex items-center justify-between group active:scale-95 shadow-xs"
-            >
-              <div>
-                <p class="text-xs font-black text-[#0F172A] group-hover:text-sky-700 transition-colors">
-                  {{ cls.name }}
-                </p>
-                <p class="text-[11px] font-bold text-slate-600">
-                  {{ cls.studentIds?.length || 0 }} Students Enrolled
-                </p>
-              </div>
-              <div class="h-8 w-8 rounded-lg bg-white border border-[#BAE6FD] flex items-center justify-center text-sky-700 group-hover:bg-sky-600 group-hover:text-white transition-all shadow-xs">
-                <ArrowRight class="w-4 h-4" />
-              </div>
-            </div>
-
-            <div v-if="formClasses.length === 0" class="py-6 text-center text-xs font-bold text-slate-600">
-              You are not currently assigned as a form teacher.
-            </div>
-          </div>
-        </div>
-
-        <!-- Continuous Assessment Guide -->
-        <div class="bg-white/95 rounded-2xl border-2 border-[#BAE6FD] p-5 sm:p-6 shadow-md space-y-3.5">
-          <div class="flex items-center gap-2 pb-2.5 border-b border-[#BAE6FD]">
-            <Clock class="w-4 h-4 text-sky-700" />
-            <h3 class="text-xs font-black uppercase tracking-wider text-[#0C4A6E]">Score Breakdown</h3>
-          </div>
-          <div class="space-y-2.5 text-xs font-bold text-slate-800 leading-relaxed">
-            <div class="flex items-start gap-2">
-              <span class="h-2 w-2 rounded-full bg-sky-600 mt-1.5 shrink-0"></span>
-              <span><strong>CA 1 & 2:</strong> 10 marks each (or custom class assessment).</span>
-            </div>
-            <div class="flex items-start gap-2">
-              <span class="h-2 w-2 rounded-full bg-emerald-600 mt-1.5 shrink-0"></span>
-              <span><strong>Terminal Examination:</strong> 60 marks total.</span>
-            </div>
-            <div class="flex items-start gap-2">
-              <span class="h-2 w-2 rounded-full bg-amber-600 mt-1.5 shrink-0"></span>
-              <span>Form teachers submit affective traits & remarks before broadsheet lock.</span>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>
+    </template>
 
   </div>
 </template>
+
+<style scoped>
+.fm-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.fm-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+/* ── Header ───────────────────────────────────────────── */
+.fm-header-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fm-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+.fm-sub {
+  font-size: 13px;
+  color: #64748b;
+  margin: 2px 0 0;
+}
+.fm-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.fm-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 5px 12px;
+  white-space: nowrap;
+}
+.fm-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* ── Buttons ──────────────────────────────────────────── */
+.fm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  text-decoration: none;
+}
+.fm-btn-primary {
+  background: #0369a1;
+  color: #ffffff;
+}
+.fm-btn-primary:hover {
+  background: #075985;
+}
+.fm-btn-secondary {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+.fm-btn-secondary:hover {
+  background: #f8fafc;
+}
+.fm-btn-block {
+  width: 100%;
+  margin-top: 12px;
+}
+
+/* ── Loading ──────────────────────────────────────────── */
+.fm-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+}
+.fm-spinner {
+  width: 28px;
+  height: 28px;
+  color: #0369a1;
+  animation: fm-spin 1s linear infinite;
+}
+@keyframes fm-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Stats ────────────────────────────────────────────── */
+.fm-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.fm-stat {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.fm-stat-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  margin: 0;
+}
+.fm-stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 4px 0 2px;
+}
+.fm-stat-hint {
+  font-size: 12px;
+  color: #94a3b8;
+  margin: 0;
+}
+
+/* ── Sections ─────────────────────────────────────────── */
+.fm-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.fm-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.fm-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #0369a1;
+}
+.fm-section-title h2 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+.fm-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+
+/* ── Grids & cards ────────────────────────────────────── */
+.fm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.fm-class-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px 16px;
+  cursor: pointer;
+  color: #0369a1;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.fm-class-card:hover {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+}
+.fm-class-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+.fm-class-meta {
+  font-size: 12px;
+  color: #64748b;
+  margin: 2px 0 0;
+}
+
+.fm-subject-card {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.fm-subject-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.fm-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+.fm-tag-gold {
+  color: #92400e;
+  background: #fef3c7;
+  border-color: #fde68a;
+}
+.fm-tag-green {
+  color: #047857;
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
+.fm-subject-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+/* ── Empty ────────────────────────────────────────────── */
+.fm-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 40px 16px;
+}
+.fm-empty-icon {
+  width: 32px;
+  height: 32px;
+  color: #94a3b8;
+}
+.fm-empty-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+.fm-empty-text {
+  font-size: 13px;
+  color: #64748b;
+  margin: 0;
+  max-width: 360px;
+}
+
+/* ── Responsive ───────────────────────────────────────── */
+@media (max-width: 639px) {
+  .fm-stats {
+    grid-template-columns: 1fr;
+  }
+  .fm-grid {
+    grid-template-columns: 1fr;
+  }
+  .fm-header-main {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+</style>
