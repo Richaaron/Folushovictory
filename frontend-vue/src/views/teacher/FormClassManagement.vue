@@ -16,7 +16,8 @@ import {
   BookOpen,
   Sliders,
   X,
-  ChevronDown
+  ChevronDown,
+  Activity
 } from 'lucide-vue-next'
 import api from '../../services/api'
 import SubjectManagementModal from '../../components/SubjectManagementModal.vue'
@@ -352,8 +353,16 @@ const setPresetRemark = (student: any, text: string) => {
   student.remark = text
 }
 
+const scrollToPsychomotor = () => {
+  document.getElementById('psychomotor')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
 onMounted(async () => {
   await Promise.all([initializeAcademicPeriod(), fetchSubjects()])
+  if (route.query.focus === 'psychomotor') {
+    await nextTick()
+    scrollToPsychomotor()
+  }
 })
 </script>
 
@@ -397,6 +406,10 @@ onMounted(async () => {
             @click="openAddStudentModal"
           >
             <UserPlus class="w-4 h-4" /> Add Student
+          </button>
+
+          <button class="fm-btn fm-btn-secondary" @click="scrollToPsychomotor">
+            <Activity class="w-4 h-4" /> Psychomotor
           </button>
 
           <div class="fm-menu-wrap">
@@ -594,7 +607,7 @@ onMounted(async () => {
     </section>
 
     <!-- Psychomotor Domain -->
-    <section class="fm-card">
+    <section id="psychomotor" class="fm-card">
       <div class="fm-card-head fm-head-row">
         <div>
           <h2 class="fm-card-title">Psychomotor Domain</h2>
@@ -1123,6 +1136,10 @@ onMounted(async () => {
 }
 .fm-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .fm-row-actions .fm-btn { flex: 1 1 auto; }
+.fm-row-actions .fm-btn-icon { flex: 0 0 auto; }
+
+/* Anchor target for the psychomotor shortcut */
+#psychomotor { scroll-margin-top: 76px; }
 
 /* Psychomotor mobile rows */
 .fm-psy-rows { display: flex; flex-direction: column; gap: 10px; }
