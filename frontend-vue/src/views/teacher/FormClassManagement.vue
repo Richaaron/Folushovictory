@@ -67,6 +67,9 @@ const resultEntryBlockedMessage = computed(() => {
   return `Results can't be printed yet — ${pending.length} subject${pending.length === 1 ? '' : 's'} still missing scores${names ? `: ${names}${extra}` : ''}. Wait until every subject teacher has entered their results.`
 })
 
+const publishingAll = ref(false)
+const allReleased = computed(() => students.value.length > 0 && students.value.every((s: any) => s.released))
+
 const allSubjects = ref<any[]>([])
 
 // Psychomotor domain skills (must match backend PsychomotorSkills).
@@ -350,6 +353,10 @@ const saveAllPsychomotor = async () => {
 }
 
 const releaseResult = async (studentId: string, released: boolean) => {
+  if (released && !resultEntryComplete.value) {
+    alert(resultEntryBlockedMessage.value)
+    return
+  }
   releaseMessage.value = ''
   releaseError.value = ''
   try {
@@ -366,6 +373,34 @@ const releaseResult = async (studentId: string, released: boolean) => {
   } catch (err: any) {
     console.error('Error releasing result:', err)
     releaseError.value = err.response?.data?.error || err.message || 'Failed to update release status.'
+  }
+}
+
+const publishAllResults = async () => {
+  if (!students.value.length) return
+  if (!resultEntryComplete.value) {
+    alert(resultEntryBlockedMessage.value)
+    return
+  }
+  if (!confirm(`Publish results for all ${students.value.length} student(s) in this class? Parents will be able to see them.`)) return
+  publishingAll.value = true
+  releaseMessage.value = ''
+  releaseError.value = ''
+  try {
+    const { data } = await api.post('/api/teacher/results/release-all', {
+      session: session.value,
+      term: term.value,
+      classId,
+      released: true
+    })
+    students.value.forEach((s: any) => { s.released = true })
+    releaseMessage.value = `Published results for ${data.updated || students.value.length} student(s).`
+    window.setTimeout(() => { releaseMessage.value = '' }, 3000)
+  } catch (err: any) {
+    console.error('Error publishing all results:', err)
+    releaseError.value = err.response?.data?.error || err.message || 'Failed to publish all results.'
+  } finally {
+    publishingAll.value = false
   }
 }
 
@@ -519,6 +554,16 @@ onMounted(async () => {
             <Sparkles v-else class="w-4 h-4" />
             {{ generating ? 'Generating...' : 'Auto-generate' }}
           </button>
+          <button
+            class="fm-btn fm-btn-success"
+            @click="publishAllResults"
+            :disabled="publishingAll || !students.length || !resultEntryComplete || allReleased"
+            :title="!resultEntryComplete ? resultEntryBlockedMessage : (allReleased ? 'All results are already published' : '')"
+          >
+            <Loader2 v-if="publishingAll" class="w-4 h-4 animate-spin" />
+            <Send v-else class="w-4 h-4" />
+            {{ publishingAll ? 'Publishing...' : 'Publish All' }}
+          </button>
           <button class="fm-btn fm-btn-primary fm-desktop-only" @click="saveAllRemarks" :disabled="saving">
             <Loader2 v-if="saving" class="w-4 h-4 animate-spin" />
             <Save v-else class="w-4 h-4" />
@@ -573,7 +618,7 @@ onMounted(async () => {
               >
                 <FileText class="w-4 h-4" /> Report
               </button>
-              <button v-if="!st.released" class="fm-btn fm-btn-success" @click="releaseResult(st.studentId, true)">
+              <button v-if="!st.released" class="fm-btn fm-btn-success" :disabled="!resultEntryComplete" :title="resultEntryComplete ? '' : resultEntryBlockedMessage" @click="releaseResult(st.studentId, true)">
                 <Send class="w-4 h-4" /> Publish
               </button>
               <button v-else class="fm-btn fm-btn-danger" @click="releaseResult(st.studentId, false)">
@@ -625,7 +670,7 @@ onMounted(async () => {
                     >
                       <FileText class="w-4 h-4" />
                     </button>
-                    <button v-if="!st.released" class="fm-btn fm-btn-success" @click="releaseResult(st.studentId, true)">
+                    <button v-if="!st.released" class="fm-btn fm-btn-success" :disabled="!resultEntryComplete" :title="resultEntryComplete ? '' : resultEntryBlockedMessage" @click="releaseResult(st.studentId, true)">
                       <Send class="w-3.5 h-3.5" /> Release
                     </button>
                     <button v-else class="fm-btn fm-btn-danger" @click="releaseResult(st.studentId, false)">

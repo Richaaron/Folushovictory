@@ -857,6 +857,66 @@ teacherRouter.post(
 );
 
 teacherRouter.post(
+  "/results/release-all",
+  asyncHandler(async (req, res) => {
+    const { session, term, classId, released } = req.body || {};
+    if (!session || !term || !classId) return res.status(400).json({ error: "Missing fields" });
+
+    const cls = await getClassById(classId);
+    if (!cls) return res.status(404).json({ error: "Class not found" });
+
+    const isFormTeacher = cls.formTeacherUsername === req.user.username;
+    if (!isFormTeacher && req.user.role !== Roles.ADMIN) {
+      return res.status(403).json({ error: "Only the form teacher can release results" });
+    }
+
+    // Same barrier as printing: results can't be published to parents until
+    // every subject teacher has entered their scores.
+    if (!!released) {
+      const status = await buildResultEntryStatus({ cls, session: String(session), term: String(term) }).catch((error) => {
+        console.error("Result entry status check failed:", error?.message || error);
+        return null;
+      });
+      if (status && !status.complete) {
+        return res.status(409).json({
+          error: "Results can't be published yet — some subject teachers haven't finished entering scores.",
+          code: "RESULT_ENTRY_INCOMPLETE",
+          pendingSubjects: status.pendingSubjects,
+          totalSubjects: status.totalSubjects
+        });
+      }
+    }
+
+    const students = await listStudentsForSessionClass(classId, session, term);
+    const studentIds = students.map((student) => String(student.studentId || "")).filter(Boolean);
+    if (!studentIds.length) return res.json({ ok: true, updated: 0, released: !!released });
+
+    await Promise.all(
+      studentIds.map((studentId) =>
+        setReleaseStatus({
+          session: String(session),
+          term: String(term),
+          studentId,
+          classId,
+          released: !!released
+        })
+      )
+    );
+
+    void logActivity({
+      actor: req.user.username,
+      role: req.user.role,
+      action: released ? "Released all class results" : "Unreleased all class results",
+      details: { session: String(session), term: String(term), classId, count: studentIds.length, released: !!released },
+      resourceType: "result-release",
+      resourceId: String(classId)
+    }).catch((error) => console.error("Activity log failed:", error));
+
+    return res.json({ ok: true, updated: studentIds.length, released: !!released });
+  })
+);
+
+teacherRouter.post(
   "/students",
   asyncHandler(async (req, res) => {
     const payload = validateStudentPayload(req.body || {});
