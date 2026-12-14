@@ -755,6 +755,40 @@ html.dark [class*="text-lime-700"] {
   color: #FDE047 !important;
 }
 
+/* Deepest -950 shades: the light theme never touched these, so on the
+   darkened surfaces they stayed near-black and disappeared. Lift each to
+   the same readable accent as its -900 counterpart. */
+html.dark [class*="text-slate-950"],
+html.dark [class*="text-gray-950"],
+html.dark [class*="text-zinc-950"] {
+  color: #EEF3FB !important;
+}
+html.dark [class*="text-sky-950"] { color: #7DD3FC !important; }
+html.dark [class*="text-blue-950"] { color: #93C5FD !important; }
+html.dark [class*="text-indigo-950"] { color: #A5B4FC !important; }
+html.dark [class*="text-emerald-950"],
+html.dark [class*="text-green-950"] { color: #6EE7B7 !important; }
+html.dark [class*="text-amber-950"],
+html.dark [class*="text-yellow-950"],
+html.dark [class*="text-orange-950"] { color: #F2C94C !important; }
+html.dark [class*="text-red-950"],
+html.dark [class*="text-rose-950"] { color: #FCA5A5 !important; }
+html.dark [class*="text-purple-950"],
+html.dark [class*="text-violet-950"],
+html.dark [class*="text-fuchsia-950"],
+html.dark [class*="text-pink-950"] { color: #D8B4FE !important; }
+html.dark [class*="text-cyan-950"],
+html.dark [class*="text-teal-950"] { color: #67E8F9 !important; }
+
+/* Gold tiles keep DARK ink: their amber background stays light in dark mode
+   (it is not in the surface list above), so a light ink would erase them. */
+html.dark [class*="bg-amber-400"][class*="text-sky-950"],
+html.dark [class*="bg-amber-400"][class*="text-slate-950"],
+html.dark [class*="bg-amber-400"] [class*="text-sky-950"],
+html.dark [class*="bg-amber-400"] [class*="text-slate-950"] {
+  color: #0B1220 !important;
+}
+
 /* Surfaces: white / light-tinted cards & panels → deep navy */
 html.dark .glass-card,
 html.dark .parchment-card,
@@ -910,6 +944,132 @@ html.dark ::-webkit-scrollbar-thumb {
 }
 html.dark ::-webkit-scrollbar-thumb:hover {
   background: #47597C;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   TEACHER "fm-*" CARDS — DARK-MODE OVERRIDES
+   TeacherDashboard & FormClassManagement style their cards with a
+   hardcoded light palette (.fm-card{background:#fff}, .fm-name{color:#0f172a}…).
+   The global rules above darken their <section>/<article> containers, so the
+   scoped ink stayed dark on dark. Here we darken every fm surface and lift
+   the ink to theme tokens so both themes read cleanly.
+═════════════════════════════════════════════════════════════ */
+html.dark .fm-card,
+html.dark .fm-stat,
+html.dark .fm-subject-card,
+html.dark .fm-student-card,
+html.dark .fm-menu,
+html.dark .fm-modal {
+  background: var(--bg-card) !important;
+  border-color: var(--border-card) !important;
+}
+html.dark .fm-class-card {
+  background: var(--bg-subtle) !important;
+  border-color: var(--border-card) !important;
+  color: #7DD3FC !important;
+}
+html.dark .fm-class-card:hover {
+  background: #1B2745 !important;
+  border-color: #3B4E70 !important;
+}
+html.dark .fm-card-head,
+html.dark .fm-modal-head,
+html.dark .fm-section-head {
+  border-bottom-color: var(--border-card) !important;
+}
+
+/* Ink */
+html.dark .fm-title,
+html.dark .fm-card-title,
+html.dark .fm-name,
+html.dark .fm-stat-value,
+html.dark .fm-modal-title,
+html.dark .fm-class-name,
+html.dark .fm-subject-name,
+html.dark .fm-empty-title,
+html.dark .fm-section-title h2 {
+  color: var(--text-heading) !important;
+}
+html.dark .fm-subtitle,
+html.dark .fm-card-desc,
+html.dark .fm-id,
+html.dark .fm-stat-label,
+html.dark .fm-stat-hint,
+html.dark .fm-class-meta,
+html.dark .fm-empty,
+html.dark .fm-empty-text,
+html.dark .fm-table th {
+  color: var(--text-muted) !important;
+}
+html.dark .fm-label { color: var(--text-body) !important; }
+html.dark .fm-section-title,
+html.dark .fm-stat-icon { color: #7DD3FC !important; }
+
+/* Chips & menu rows (badges keep their own green/amber tint — readable both ways) */
+html.dark .fm-count,
+html.dark .fm-avatar {
+  background: var(--bg-subtle) !important;
+  border-color: var(--border-card) !important;
+  color: var(--text-body) !important;
+}
+html.dark .fm-menu-item { color: var(--text-body) !important; }
+html.dark .fm-menu-item:hover { background: var(--bg-subtle) !important; }
+html.dark .fm-table th { background: #16213A !important; }
+html.dark .fm-table td { border-bottom-color: #243149 !important; }
+
+/* ════════════════════════════════════════════════════════════════
+   TEACHER REGISTRATION CARD — DARK-MODE OVERRIDES
+   The glass-card is darkened by the global rules, but its scoped ink is
+   hardcoded dark. Re-map to tokens. Its error/info boxes keep their own
+   light backgrounds, so their red/slate ink is deliberately left alone.
+═════════════════════════════════════════════════════════════ */
+html.dark .registration-card {
+  background: var(--bg-card) !important;
+  border-color: var(--border-card) !important;
+}
+html.dark .registration-card .registration-header h1,
+html.dark .registration-card .credential-item p {
+  color: var(--text-heading) !important;
+}
+html.dark .registration-card .form-group label { color: var(--text-body) !important; }
+html.dark .registration-card .subtitle,
+html.dark .registration-card .success-state > p,
+html.dark .registration-card .credential-item label,
+html.dark .registration-card .success-note,
+html.dark .registration-card .required-note,
+html.dark .registration-card .password-hint,
+html.dark .registration-card .code-hint,
+html.dark .registration-card .login-link {
+  color: var(--text-muted) !important;
+}
+html.dark .registration-card .success-state h2 { color: #6EE7B7 !important; }
+html.dark .registration-card .credentials-box {
+  background: var(--bg-subtle) !important;
+  border-color: var(--border-card) !important;
+}
+html.dark .registration-card .username-display {
+  background: #0E1730 !important;
+  border-color: var(--border-focus) !important;
+  color: #6EE7B7 !important;
+}
+html.dark .registration-card .allocation-info {
+  background: #16213A !important;
+  border-left-color: var(--border-focus) !important;
+}
+html.dark .registration-card .allocation-info h3,
+html.dark .registration-card .allocation-item { color: #93C5FD !important; }
+html.dark .registration-card .login-link a { color: #A5B4FC !important; }
+html.dark .registration-card .copy-btn {
+  color: var(--text-muted) !important;
+  border-color: var(--border-card) !important;
+}
+html.dark .registration-card .copy-btn:hover {
+  background: var(--bg-subtle) !important;
+  color: var(--text-heading) !important;
+}
+html.dark .registration-card .toggle-password { color: var(--text-muted) !important; }
+html.dark .registration-card .toggle-password:hover:not(:disabled) {
+  background: var(--bg-subtle) !important;
 }
 
 /* ════════════════════════════════════════════════════════════════
