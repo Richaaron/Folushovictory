@@ -1088,7 +1088,10 @@ onMounted(async () => {
 .fm-menu-scrim { position: fixed; inset: 0; z-index: 40; }
 .fm-menu {
   position: absolute;
-  right: 0;
+  /* On mobile the "More" button wraps to the left edge, so anchor the menu
+     to the left to keep it fully on-screen (right:0 would push it off the
+     left edge and get clipped by body's overflow-x:hidden). */
+  left: 0;
   top: calc(100% + 6px);
   z-index: 50;
   min-width: 210px;
@@ -1117,6 +1120,15 @@ onMounted(async () => {
   cursor: pointer;
 }
 .fm-menu-item:hover { background: #f1f5f9; }
+
+/* On desktop the actions sit at the right of the toolbar, so open the
+   menu from the right edge to keep it inside the viewport. */
+@media (min-width: 1024px) {
+  .fm-menu {
+    left: auto;
+    right: 0;
+  }
+}
 
 /* Empty / loading */
 .fm-empty {
