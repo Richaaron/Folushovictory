@@ -5,7 +5,6 @@ import {
   ArrowLeft, 
   Save, 
   Loader2, 
-  AlertCircle,
   FileText,
   Send,
   Printer,
@@ -33,7 +32,6 @@ const className = route.query.className as string
 
 const students = ref<any[]>([])
 const loading = ref(true)
-const saving = ref(false)
 const error = ref('')
 const success = ref(false)
 const releaseMessage = ref('')
@@ -234,41 +232,6 @@ const fetchResultEntryStatus = async () => {
   }
 }
 
-const handleSaveRemark = async (studentId: string, remark: string) => {
-  try {
-    await api.post('/api/teacher/remarks', {
-      session: session.value,
-      term: term.value,
-      studentId,
-      teacherRemark: remark
-    })
-    return true
-  } catch (err) {
-    console.error('Error saving remark:', err)
-    return false
-  }
-}
-
-const saveAllRemarks = async () => {
-  saving.value = true
-  error.value = ''
-  success.value = false
-  try {
-    const promises = students.value.map(s => handleSaveRemark(s.studentId, s.remark))
-    const results = await Promise.all(promises)
-    if (results.every(r => r)) {
-      success.value = true
-      setTimeout(() => { success.value = false }, 3000)
-    } else {
-      error.value = 'Some remarks failed to save'
-    }
-  } catch (err) {
-    error.value = 'Failed to save remarks'
-  } finally {
-    saving.value = false
-  }
-}
-
 const generateRemarks = async () => {
   if (!students.value.length) return
   const pendingCount = students.value.filter(s => !String(s.remark || '').trim()).length
@@ -352,30 +315,6 @@ const saveAllPsychomotor = async () => {
   }
 }
 
-const releaseResult = async (studentId: string, released: boolean) => {
-  if (released && !resultEntryComplete.value) {
-    alert(resultEntryBlockedMessage.value)
-    return
-  }
-  releaseMessage.value = ''
-  releaseError.value = ''
-  try {
-    await api.post('/api/teacher/results/release', {
-      session: session.value,
-      term: term.value,
-      studentId,
-      released
-    })
-    const student = students.value.find(s => s.studentId === studentId)
-    if (student) student.released = released
-    releaseMessage.value = released ? 'Result successfully released.' : 'Result successfully revoked.'
-    window.setTimeout(() => { releaseMessage.value = '' }, 3000)
-  } catch (err: any) {
-    console.error('Error releasing result:', err)
-    releaseError.value = err.response?.data?.error || err.message || 'Failed to update release status.'
-  }
-}
-
 const publishAllResults = async () => {
   if (!students.value.length) return
   if (!resultEntryComplete.value) {
@@ -407,10 +346,6 @@ const publishAllResults = async () => {
 watch([session, term], () => {
   if (academicSettingsLoaded.value) fetchStudents()
 })
-
-const setPresetRemark = (student: any, text: string) => {
-  student.remark = text
-}
 
 const scrollToPsychomotor = () => {
   document.getElementById('psychomotor')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -546,7 +481,7 @@ onMounted(async () => {
       <div class="fm-card-head fm-head-row">
         <div>
           <h2 class="fm-card-title">Students &amp; Remarks</h2>
-          <p class="fm-card-desc">Remarks are generated automatically from each student's performance. Review, adjust if needed, then publish.</p>
+          <p class="fm-card-desc">Remarks are generated automatically from each student's performance.</p>
         </div>
         <div class="fm-head-actions">
           <button class="fm-btn fm-btn-secondary" @click="generateRemarks" :disabled="generating || !students.length">
@@ -563,11 +498,6 @@ onMounted(async () => {
             <Loader2 v-if="publishingAll" class="w-4 h-4 animate-spin" />
             <Send v-else class="w-4 h-4" />
             {{ publishingAll ? 'Publishing...' : 'Publish All' }}
-          </button>
-          <button class="fm-btn fm-btn-primary fm-desktop-only" @click="saveAllRemarks" :disabled="saving">
-            <Loader2 v-if="saving" class="w-4 h-4 animate-spin" />
-            <Save v-else class="w-4 h-4" />
-            {{ saving ? 'Saving...' : 'Save Remarks' }}
           </button>
         </div>
       </div>
@@ -594,21 +524,6 @@ onMounted(async () => {
               </span>
             </div>
 
-            <div>
-              <label class="fm-label">Form teacher's remark</label>
-              <textarea
-                v-model="st.remark"
-                rows="2"
-                class="fm-textarea"
-                placeholder="Type a remark or tap a preset below..."
-              ></textarea>
-              <div class="fm-presets">
-                <button type="button" class="fm-preset" @click="setPresetRemark(st, 'An outstanding academic performance. Keep up the high standard.')">Outstanding</button>
-                <button type="button" class="fm-preset" @click="setPresetRemark(st, 'A commendable performance with impressive discipline.')">Commendable</button>
-                <button type="button" class="fm-preset" @click="setPresetRemark(st, 'Good effort shown, but capable of higher achievement.')">Can do better</button>
-              </div>
-            </div>
-
             <div class="fm-row-actions">
               <button
                 class="fm-btn fm-btn-secondary"
@@ -617,12 +532,6 @@ onMounted(async () => {
                 @click="openStudentReport(st)"
               >
                 <FileText class="w-4 h-4" /> Report
-              </button>
-              <button v-if="!st.released" class="fm-btn fm-btn-success" :disabled="!resultEntryComplete" :title="resultEntryComplete ? '' : resultEntryBlockedMessage" @click="releaseResult(st.studentId, true)">
-                <Send class="w-4 h-4" /> Publish
-              </button>
-              <button v-else class="fm-btn fm-btn-danger" @click="releaseResult(st.studentId, false)">
-                <AlertCircle class="w-4 h-4" /> Revoke
               </button>
             </div>
           </article>
@@ -634,7 +543,6 @@ onMounted(async () => {
             <thead>
               <tr>
                 <th>Student</th>
-                <th>Form teacher's remark</th>
                 <th class="fm-cell-center">Status</th>
                 <th class="fm-cell-center">Actions</th>
               </tr>
@@ -649,9 +557,6 @@ onMounted(async () => {
                       <p class="fm-id">{{ st.studentId }}</p>
                     </div>
                   </div>
-                </td>
-                <td style="min-width: 300px">
-                  <textarea v-model="st.remark" rows="2" class="fm-textarea" placeholder="Write a remark..."></textarea>
                 </td>
                 <td class="fm-cell-center">
                   <span class="fm-badge" :class="st.released ? 'fm-badge-published' : 'fm-badge-draft'">
@@ -670,19 +575,13 @@ onMounted(async () => {
                     >
                       <FileText class="w-4 h-4" />
                     </button>
-                    <button v-if="!st.released" class="fm-btn fm-btn-success" :disabled="!resultEntryComplete" :title="resultEntryComplete ? '' : resultEntryBlockedMessage" @click="releaseResult(st.studentId, true)">
-                      <Send class="w-3.5 h-3.5" /> Release
-                    </button>
-                    <button v-else class="fm-btn fm-btn-danger" @click="releaseResult(st.studentId, false)">
-                      <AlertCircle class="w-3.5 h-3.5" /> Revoke
-                    </button>
                   </div>
                 </td>
               </tr>
             </tbody>
             <tbody v-else>
               <tr>
-                <td colspan="4" class="fm-empty">No students found in this class.</td>
+                <td colspan="3" class="fm-empty">No students found in this class.</td>
               </tr>
             </tbody>
           </table>
@@ -758,18 +657,6 @@ onMounted(async () => {
         </div>
       </template>
     </section>
-
-    <!-- Mobile sticky save (remarks) -->
-    <div class="fm-sticky-bar">
-      <button class="fm-btn fm-btn-primary fm-btn-block" @click="saveAllRemarks" :disabled="saving">
-        <Loader2 v-if="saving" class="w-4 h-4 animate-spin" />
-        <Save v-else class="w-4 h-4" />
-        {{ saving ? 'Saving Remarks...' : 'Save All Remarks' }}
-      </button>
-    </div>
-
-    <!-- Mobile spacer for sticky bar -->
-    <div class="fm-mobile-spacer"></div>
 
     <!-- Add Student Modal -->
     <transition name="fade">
@@ -1149,19 +1036,6 @@ onMounted(async () => {
 .fm-badge-draft { background: #fffbeb; border-color: #fde68a; color: #92400e; }
 .fm-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
-.fm-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.fm-preset {
-  padding: 6px 10px;
-  border-radius: 999px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #334155;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.fm-preset:hover { background: #f1f5f9; }
-
 /* Mobile student cards */
 .fm-mobile-list {
   display: flex;
@@ -1227,28 +1101,11 @@ onMounted(async () => {
 }
 
 /* Responsive visibility */
-.fm-desktop-only { display: none; }
 .fm-desktop-block { display: none; }
 @media (min-width: 640px) {
-  .fm-desktop-only { display: inline-flex; }
   .fm-desktop-block { display: block; }
   .fm-mobile-list { display: none; }
-  .fm-sticky-bar { display: none; }
-  .fm-mobile-spacer { display: none; }
 }
-
-/* Mobile sticky save bar */
-.fm-sticky-bar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 64px;
-  z-index: 40;
-  padding: 12px;
-  background: rgba(255, 255, 255, 0.97);
-  border-top: 1px solid #e2e8f0;
-}
-.fm-mobile-spacer { height: 112px; }
 
 /* Modals */
 .fm-modal-overlay {
