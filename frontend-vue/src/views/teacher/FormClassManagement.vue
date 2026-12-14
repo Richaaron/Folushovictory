@@ -3,7 +3,6 @@ import { ref, onMounted, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { 
   ArrowLeft, 
-  Save, 
   Loader2, 
   FileText,
   Send,
@@ -16,7 +15,6 @@ import {
   Sliders,
   X,
   ChevronDown,
-  Activity,
   Sparkles,
   Lock
 } from 'lucide-vue-next'
@@ -35,7 +33,6 @@ const className = route.query.className as string
 const students = ref<any[]>([])
 const loading = ref(true)
 const error = ref('')
-const success = ref(false)
 const releaseMessage = ref('')
 const releaseError = ref('')
 const generating = ref(false)
@@ -82,24 +79,6 @@ const publishingAll = ref(false)
 const allReleased = computed(() => students.value.length > 0 && students.value.every((s: any) => s.released))
 
 const allSubjects = ref<any[]>([])
-
-// Psychomotor domain skills (must match backend PsychomotorSkills).
-const psychomotorSkills = [
-  { key: 'handwriting', label: 'Handwriting' },
-  { key: 'drawing', label: 'Drawing & Painting' },
-  { key: 'sports', label: 'Sports & Games' },
-  { key: 'tools', label: 'Handling of Tools' },
-  { key: 'music', label: 'Musical Skills' },
-  { key: 'speech', label: 'Speech & Communication' }
-]
-const psychomotorScale = [
-  { value: 5, label: '5 · Excellent' },
-  { value: 4, label: '4 · Very Good' },
-  { value: 3, label: '3 · Good' },
-  { value: 2, label: '2 · Fair' },
-  { value: 1, label: '1 · Poor' }
-]
-const savingPsychomotor = ref(false)
 
 const fetchSubjects = async () => {
   try {
@@ -156,8 +135,7 @@ const fetchStudents = async () => {
     })
     students.value = studentsResp.data.students.map((s: any) => ({
       ...s,
-      remark: s.remark || '',
-      psychomotor: s.psychomotor && typeof s.psychomotor === 'object' ? { ...s.psychomotor } : {}
+      remark: s.remark || ''
     }))
     canAddStudents.value = !!studentsResp.data.canAddStudents
     currentClass.value = studentsResp.data.class
@@ -337,46 +315,6 @@ const generateRemarks = async () => {
   }
 }
 
-const psychomotorFilledCount = (student: any) =>
-  psychomotorSkills.filter((skill) => {
-    const value = student.psychomotor?.[skill.key]
-    return value !== undefined && value !== null && value !== ''
-  }).length
-
-const handleSavePsychomotor = async (student: any) => {
-  try {
-    await api.post('/api/teacher/psychomotor', {
-      session: session.value,
-      term: term.value,
-      studentId: student.studentId,
-      ratings: student.psychomotor || {}
-    })
-    return true
-  } catch (err) {
-    console.error('Error saving psychomotor:', err)
-    return false
-  }
-}
-
-const saveAllPsychomotor = async () => {
-  savingPsychomotor.value = true
-  error.value = ''
-  success.value = false
-  try {
-    const results = await Promise.all(students.value.map((s) => handleSavePsychomotor(s)))
-    if (results.every(Boolean)) {
-      success.value = true
-      setTimeout(() => { success.value = false }, 3000)
-    } else {
-      error.value = 'Some psychomotor records failed to save'
-    }
-  } catch (err) {
-    error.value = 'Failed to save psychomotor records'
-  } finally {
-    savingPsychomotor.value = false
-  }
-}
-
 const publishAllResults = async () => {
   if (!students.value.length) return
   if (!resultEntryComplete.value) {
@@ -409,16 +347,8 @@ watch([session, term], () => {
   if (academicSettingsLoaded.value) fetchStudents()
 })
 
-const scrollToPsychomotor = () => {
-  document.getElementById('psychomotor')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-}
-
 onMounted(async () => {
   await Promise.all([initializeAcademicPeriod(), fetchSubjects()])
-  if (route.query.focus === 'psychomotor') {
-    await nextTick()
-    scrollToPsychomotor()
-  }
 })
 </script>
 
@@ -469,10 +399,6 @@ onMounted(async () => {
             <UserPlus class="w-4 h-4" /> Add Student
           </button>
 
-          <button class="fm-btn fm-btn-secondary" @click="scrollToPsychomotor">
-            <Activity class="w-4 h-4" /> Psychomotor
-          </button>
-
           <div class="fm-menu-wrap">
             <button
               class="fm-btn fm-btn-secondary"
@@ -496,8 +422,6 @@ onMounted(async () => {
               <button
                 class="fm-menu-item"
                 role="menuitem"
-                :disabled="!resultEntryComplete"
-                :title="resultEntryComplete ? '' : resultEntryBlockedMessage"
                 @click="actionsMenuOpen = false; router.push({ name: 'teacher-broadsheet', params: { classId }, query: { className, session, term } })"
               >
                 <BarChart3 class="w-4 h-4" /> Broadsheet
@@ -659,75 +583,6 @@ onMounted(async () => {
               </tr>
             </tbody>
           </table>
-        </div>
-      </template>
-    </section>
-
-    <!-- Psychomotor Domain -->
-    <section id="psychomotor" class="fm-card">
-      <div class="fm-card-head fm-head-row">
-        <div>
-          <h2 class="fm-card-title">Psychomotor Domain</h2>
-          <p class="fm-card-desc">Rate each student from 5 (Excellent) to 1 (Poor). Ratings appear on the report card.</p>
-        </div>
-        <button class="fm-btn fm-btn-primary" @click="saveAllPsychomotor" :disabled="savingPsychomotor || !students.length">
-          <Loader2 v-if="savingPsychomotor" class="w-4 h-4 animate-spin" />
-          <Save v-else class="w-4 h-4" />
-          {{ savingPsychomotor ? 'Saving...' : 'Save Psychomotor' }}
-        </button>
-      </div>
-
-      <div v-if="loading" class="fm-empty">
-        <Loader2 class="w-8 h-8 animate-spin fm-stat-icon" />
-      </div>
-      <div v-else-if="!students.length" class="fm-empty">No students found in this class.</div>
-
-      <template v-else>
-        <!-- Desktop: matrix -->
-        <div class="fm-table-wrap fm-desktop-block">
-          <table class="fm-table">
-            <thead>
-              <tr>
-                <th>Student</th>
-                <th v-for="skill in psychomotorSkills" :key="skill.key" class="fm-cell-center">{{ skill.label }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="st in students" :key="st.studentId">
-                <td>
-                  <p class="fm-name">{{ st.lastName }} {{ st.firstName }}</p>
-                  <p class="fm-id">{{ st.studentId }}</p>
-                </td>
-                <td v-for="skill in psychomotorSkills" :key="skill.key" class="fm-cell-center">
-                  <select v-model.number="st.psychomotor[skill.key]" class="fm-select fm-select-compact" :aria-label="skill.label">
-                    <option value="">—</option>
-                    <option v-for="opt in psychomotorScale" :key="opt.value" :value="opt.value">{{ opt.value }}</option>
-                  </select>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Mobile: one card per student -->
-        <div class="fm-mobile-list">
-          <article v-for="st in students" :key="st.studentId" class="fm-student-card">
-            <div class="fm-student-head">
-              <div class="min-w-0">
-                <p class="fm-name truncate">{{ st.lastName }} {{ st.firstName }}</p>
-                <p class="fm-id">{{ psychomotorFilledCount(st) }} of {{ psychomotorSkills.length }} rated</p>
-              </div>
-            </div>
-            <div class="fm-psy-rows">
-              <div v-for="skill in psychomotorSkills" :key="skill.key" class="fm-psy-row">
-                <label class="fm-label" :for="`psy-${st.studentId}-${skill.key}`">{{ skill.label }}</label>
-                <select :id="`psy-${st.studentId}-${skill.key}`" v-model.number="st.psychomotor[skill.key]" class="fm-select fm-select-compact">
-                  <option value="">Not rated</option>
-                  <option v-for="opt in psychomotorScale" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-                </select>
-              </div>
-            </div>
-          </article>
         </div>
       </template>
     </section>
@@ -1201,13 +1056,6 @@ onMounted(async () => {
 .fm-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .fm-row-actions .fm-btn { flex: 1 1 auto; }
 .fm-row-actions .fm-btn-icon { flex: 0 0 auto; }
-
-/* Anchor target for the psychomotor shortcut */
-#psychomotor { scroll-margin-top: 76px; }
-
-/* Psychomotor mobile rows */
-.fm-psy-rows { display: flex; flex-direction: column; gap: 10px; }
-.fm-psy-row { display: flex; flex-direction: column; gap: 6px; }
 
 /* Desktop table */
 .fm-table-wrap { overflow-x: auto; }

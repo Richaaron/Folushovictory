@@ -1,5 +1,5 @@
 import express from "express";
-import { Roles, PsychomotorSkills } from "../constants.js";
+import { Roles } from "../constants.js";
 import { authRequired } from "../middleware/auth.js";
 import { asyncHandler } from "../http.js";
 import { getClassById } from "../repos/classes.js";
@@ -240,8 +240,6 @@ async function buildStudentReport({ student, cls, session, term }) {
     resumptionDate: meta?.resumptionDate || "",
     teacherRemark: remarks?.teacherRemark || autoRemarks.teacherRemark,
     principalRemark: remarks?.principalRemark || autoRemarks.principalRemark,
-    psychomotor: remarks?.psychomotor && Object.keys(remarks.psychomotor).length ? remarks.psychomotor : {},
-    psychomotorSkills: PsychomotorSkills,
     result: row
   };
 }
@@ -262,13 +260,6 @@ resultsRouter.get(
       const isSubjectTeacher = assignments.some((a) => a.classId === classId);
       const isFormTeacher = cls.formTeacherUsername === req.user.username;
       if (!isSubjectTeacher && !isFormTeacher) return res.status(403).json({ error: "Forbidden" });
-    }
-
-    // The score-entry screen reuses this endpoint to prefill marks, so it opts
-    // out of the printing barrier explicitly.
-    if (req.query.scope !== "score-entry") {
-      const barrier = await resultEntryBarrier(req, cls, String(session), String(term));
-      if (barrier) return res.status(409).json(barrier);
     }
 
     const [students, subjects, scores, scale, publish, school] = await Promise.all([

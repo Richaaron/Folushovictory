@@ -31,7 +31,7 @@ const features = [
   {
     icon: CalendarCheck,
     title: 'Holistic Domains',
-    description: 'Track affective domains, psychomotor traits, attendance, and form teacher remarks.',
+    description: 'Track affective domains, attendance, and form teacher remarks.',
     badge: 'Pastoral'
   },
   {
