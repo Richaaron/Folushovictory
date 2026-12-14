@@ -3,7 +3,7 @@ import { listScoresForClass } from "../repos/scores.js";
 import { getGradingScale } from "../repos/config.js";
 import { listSubjects, getSubjectById } from "../repos/subjects.js";
 import { numericBroadsheet } from "../compute.js";
-import { isSubjectAvailableForClass } from "../subjectEligibility.js";
+import { isSubjectAvailableForClass, isStudentEligibleForSubject } from "../subjectEligibility.js";
 import { isReligiousStudiesAlias, mergeCanonicalSubjects, normalizeLevel, RELIGIOUS_STUDIES_NAME } from "../subjectAliases.js";
 
 /**
@@ -105,4 +105,62 @@ export async function buildClassPerformanceRows({ cls, session, term }) {
   const scoresByKey = new Map(scores.map((s) => [`${s.studentId}_${s.subjectId}`, s]));
   const sheet = numericBroadsheet({ students, subjects, scoresByKey, scale, level: cls.level });
   return sheet.students;
+}
+
+function isNumericScoreRecord(score) {
+  if (!score) return false;
+  if (score.type === "NUMERIC") return true;
+  return score.ca1 !== undefined || score.ca2 !== undefined || score.exam !== undefined;
+}
+
+/**
+ * Determines whether every subject teacher has finished entering results for a
+ * class in a given session/term. A subject counts as complete only when every
+ * student who offers it has a numeric score record under one of its (canonical
+ * or alias) subject IDs. Used to bar form teachers from printing result cards
+ * before all subject teachers have submitted their marks.
+ */
+export async function buildResultEntryStatus({ cls, session, term }) {
+  const [students, subjects, scores] = await Promise.all([
+    listStudentsForSessionClass(cls.id, session, term).catch(() => []),
+    subjectsForClass(cls).catch(() => []),
+    listScoresForClass({ session: String(session), term: String(term), classId: String(cls.id) }).catch(() => [])
+  ]);
+
+  const enteredKeys = new Set(
+    scores.filter(isNumericScoreRecord).map((s) => `${s.studentId}_${s.subjectId}`)
+  );
+
+  const pendingSubjects = [];
+  for (const subject of subjects) {
+    const eligible = students.filter((student) =>
+      isStudentEligibleForSubject(student, subject, { level: normalizeLevel(cls.level), name: cls.name })
+    );
+    if (eligible.length === 0) continue;
+
+    const subjectIds = [subject.id, ...(subject.aliasIds || [])].map(String).filter(Boolean);
+    const missingStudents = eligible.filter(
+      (student) => !subjectIds.some((id) => enteredKeys.has(`${student.studentId}_${id}`))
+    );
+
+    if (missingStudents.length > 0) {
+      pendingSubjects.push({
+        subjectId: subject.id,
+        subjectName: subject.name || subject.id,
+        eligibleCount: eligible.length,
+        missingCount: missingStudents.length,
+        missingStudents: missingStudents.slice(0, 20).map((student) => ({
+          studentId: student.studentId,
+          name: `${student.lastName || ""} ${student.firstName || ""}`.trim()
+        }))
+      });
+    }
+  }
+
+  return {
+    complete: pendingSubjects.length === 0,
+    totalSubjects: subjects.length,
+    totalStudents: students.length,
+    pendingSubjects
+  };
 }

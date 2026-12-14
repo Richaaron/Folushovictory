@@ -13,7 +13,7 @@ import { listAssignmentsByTeacher } from "../repos/assignments.js";
 import { getUserByUsername } from "../repos/users.js";
 import { getReleaseStatus } from "../repos/releases.js";
 import { sendResultReleasedEmail } from "../services/email.js";
-import { subjectsForClass } from "../services/classPerformance.js";
+import { subjectsForClass, buildResultEntryStatus } from "../services/classPerformance.js";
 
 export const resultsRouter = express.Router();
 
@@ -46,6 +46,33 @@ async function canAccessClassReports(req, cls) {
   if (req.user.role === Roles.ADMIN) return true;
   if (req.user.role !== Roles.TEACHER) return false;
   return cls.formTeacherUsername === req.user.username;
+}
+
+/**
+ * Printing barrier: only a class's form teacher is blocked from generating
+ * report cards until every subject teacher has entered all of their results.
+ * Admins, parents and students are never blocked. Returns a 409 payload when
+ * printing must be withheld, or null when it may proceed.
+ */
+async function resultEntryBarrier(req, cls, session, term) {
+  if (req.user.role !== Roles.TEACHER) return null;
+  if (cls.formTeacherUsername !== req.user.username) return null;
+
+  const status = await buildResultEntryStatus({ cls, session, term }).catch((error) => {
+    console.error("Result entry status check failed:", error?.message || error);
+    return null;
+  });
+  if (!status || status.complete) return null;
+
+  const names = status.pendingSubjects.map((subject) => subject.subjectName);
+  const preview = names.slice(0, 4).join(", ");
+  const extra = names.length > 4 ? ` and ${names.length - 4} more` : "";
+  return {
+    error: `Results can't be printed yet: ${status.pendingSubjects.length} subject${status.pendingSubjects.length === 1 ? "" : "s"} still have missing scores (${preview}${extra}). Wait until every subject teacher has entered their results.`,
+    code: "RESULT_ENTRY_INCOMPLETE",
+    pendingSubjects: status.pendingSubjects,
+    totalSubjects: status.totalSubjects
+  };
 }
 
 async function optionalResult(label, loader, fallback = null) {
@@ -237,6 +264,13 @@ resultsRouter.get(
       if (!isSubjectTeacher && !isFormTeacher) return res.status(403).json({ error: "Forbidden" });
     }
 
+    // The score-entry screen reuses this endpoint to prefill marks, so it opts
+    // out of the printing barrier explicitly.
+    if (req.query.scope !== "score-entry") {
+      const barrier = await resultEntryBarrier(req, cls, String(session), String(term));
+      if (barrier) return res.status(409).json(barrier);
+    }
+
     const [students, subjects, scores, scale, publish, school] = await Promise.all([
       optionalResult("Broadsheet students load", () => listStudentsForSessionClass(classId, session, term), []),
       optionalResult("Broadsheet subjects load", () => subjectsForClass(cls), []),
@@ -294,6 +328,9 @@ resultsRouter.post(
     const cls = await getClassById(classId);
     if (!cls) return res.status(404).json({ error: "Class not found" });
     if (!(await canAccessClassReports(req, cls))) return res.status(403).json({ error: "Forbidden" });
+
+    const barrier = await resultEntryBarrier(req, cls, String(session), String(term));
+    if (barrier) return res.status(409).json(barrier);
 
     const selectedIds = [...new Set(studentIds.map((id) => String(id).trim()).filter(Boolean))];
     // Fetch ALL students who had scores for this session+term in this class (includes promoted students)
@@ -463,6 +500,9 @@ resultsRouter.get(
     }
 
     cls = await resolveReportClass(cls, student, String(session));
+
+    const barrier = await resultEntryBarrier(req, cls, String(session), String(term));
+    if (barrier) return res.status(409).json(barrier);
 
     return res.json(await buildStudentReport({
       student,

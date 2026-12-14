@@ -315,7 +315,7 @@ const fetchStudents = async () => {
     // Fetch broadsheet to obtain overall class positions/averages
     try {
       const { data } = await api.get(`/api/results/class/${classId}/broadsheet`, {
-        params: { session: session.value, term: term.value }
+        params: { session: session.value, term: term.value, scope: 'score-entry' }
       })
       overallPositions.value = new Map((data.students || []).map((s: any) => [s.studentId, s.position]))
       overallAverages.value = new Map((data.students || []).map((s: any) => [s.studentId, s.average]))
@@ -412,7 +412,7 @@ watch(students, (newVal, oldVal) => {
 const refreshBroadsheet = async (updateScores = false) => {
   try {
     const { data } = await api.get(`/api/results/class/${classId}/broadsheet`, {
-      params: { session: session.value, term: term.value }
+      params: { session: session.value, term: term.value, scope: 'score-entry' }
     })
     overallPositions.value = new Map((data.students || []).map((s: any) => [s.studentId, s.position]))
     overallAverages.value = new Map((data.students || []).map((s: any) => [s.studentId, s.average]))

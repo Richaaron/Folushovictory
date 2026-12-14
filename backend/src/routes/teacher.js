@@ -21,7 +21,7 @@ import { logActivity } from "../services/activityLog.js";
 import { isReligiousStudiesAlias, normalizeLevel, RELIGIOUS_STUDIES_NAME } from "../subjectAliases.js";
 import { isSubjectAvailableForClass, isStudentEligibleForSubject, getSubjectCategory } from "../subjectEligibility.js";
 import { generatedPerformanceRemarks } from "../compute.js";
-import { buildClassPerformanceRows } from "../services/classPerformance.js";
+import { buildClassPerformanceRows, buildResultEntryStatus } from "../services/classPerformance.js";
 import { SafeDatabase } from "../firestore-utils/index.js";
 
 export const teacherRouter = express.Router();
@@ -471,6 +471,28 @@ teacherRouter.get(
       subject: targetSubject,
       subjectCategory
     });
+  })
+);
+
+teacherRouter.get(
+  "/classes/:classId/result-entry-status",
+  asyncHandler(async (req, res) => {
+    const { classId } = req.params;
+    const cls = await getClassById(classId);
+    if (!cls) return res.status(404).json({ error: "Class not found" });
+
+    const isFormTeacher = cls.formTeacherUsername === req.user.username;
+    if (!isFormTeacher && req.user.role !== Roles.ADMIN) {
+      return res.status(403).json({ error: "Only the form teacher can view result entry status" });
+    }
+
+    const settings = (!req.query.session || !req.query.term) ? await getSchoolSettings() : null;
+    const session = String(req.query.session || settings?.currentSession || "").trim();
+    const term = String(req.query.term || settings?.currentTerm || "").trim();
+    if (!session || !term) return res.status(400).json({ error: "Missing session/term" });
+
+    const status = await buildResultEntryStatus({ cls, session, term });
+    return res.json({ ...status, session, term });
   })
 );
 

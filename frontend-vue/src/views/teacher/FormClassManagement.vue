@@ -11,14 +11,13 @@ import {
   Printer,
   BarChart3,
   UserPlus,
-  Edit2,
-  Trash2,
   BookOpen,
   Sliders,
   X,
   ChevronDown,
   Activity,
-  Sparkles
+  Sparkles,
+  Lock
 } from 'lucide-vue-next'
 import api from '../../services/api'
 import SubjectManagementModal from '../../components/SubjectManagementModal.vue'
@@ -52,19 +51,20 @@ const isCurrentSession = computed(() => session.value === activeSchoolSession.va
 const canAddStudents = ref(false)
 const currentClass = ref<any>(null)
 const showAddModal = ref(false)
-const showEditModal = ref(false)
 const showSubjectModal = ref(false)
 const showEnrollmentMatrixModal = ref(false)
 const actionsMenuOpen = ref(false)
-const editingStudent = ref<any>(null)
-const editedStudent = ref({
-  firstName: '',
-  lastName: '',
-  gender: 'Male',
-  parentName: '',
-  parentEmail: '',
-  stream: '',
-  subjectIds: [] as string[]
+
+// Result-print barrier: the form teacher can only print once every subject
+// teacher has entered results for all eligible students.
+const resultEntryComplete = ref(true)
+const resultEntryStatus = ref<any>(null)
+const resultEntryBlockedMessage = computed(() => {
+  if (resultEntryComplete.value) return ''
+  const pending = resultEntryStatus.value?.pendingSubjects || []
+  const names = pending.map((s: any) => s.subjectName).slice(0, 4).join(', ')
+  const extra = pending.length > 4 ? ` and ${pending.length - 4} more` : ''
+  return `Results can't be printed yet — ${pending.length} subject${pending.length === 1 ? '' : 's'} still missing scores${names ? `: ${names}${extra}` : ''}. Wait until every subject teacher has entered their results.`
 })
 
 const allSubjects = ref<any[]>([])
@@ -147,6 +147,7 @@ const fetchStudents = async () => {
     }))
     canAddStudents.value = !!studentsResp.data.canAddStudents
     currentClass.value = studentsResp.data.class
+    await fetchResultEntryStatus()
   } catch (err) {
     error.value = 'Failed to load class students'
   } finally {
@@ -204,52 +205,29 @@ const handleAddStudent = async () => {
   }
 }
 
-const openEditModal = (student: any) => {
-  editingStudent.value = student
-  editedStudent.value = {
-    firstName: student.firstName || '',
-    lastName: student.lastName || '',
-    gender: student.gender || 'Male',
-    parentName: student.parentName || '',
-    parentEmail: student.parentEmail || '',
-    stream: student.stream || '',
-    subjectIds: Array.isArray(student.subjectIds) ? [...student.subjectIds] : []
-  }
-  showEditModal.value = true
-}
-
-const handleUpdateStudent = async () => {
-  if (!editingStudent.value) return
-  if (!editedStudent.value.firstName || !editedStudent.value.lastName) {
-    alert('❌ Please enter both first name and last name.')
+const openStudentReport = (student: any) => {
+  if (!resultEntryComplete.value) {
+    alert(resultEntryBlockedMessage.value)
     return
   }
-
-  try {
-    await api.put(`/api/teacher/students/${editingStudent.value.studentId}`, {
-      ...editedStudent.value,
-      classId,
-      subjectIds: editedStudent.value.subjectIds
-    })
-    showEditModal.value = false
-    editingStudent.value = null
-    await fetchStudents()
-  } catch (err: any) {
-    console.error('Error updating student:', err)
-    const errorMsg = err.response?.data?.error || err.message || 'Unknown error'
-    alert(`❌ Update Failed: ${errorMsg}`)
-  }
+  router.push({
+    name: 'student-report',
+    params: { studentId: student.studentId },
+    query: { session: session.value, term: term.value, preview: 'true' }
+  })
 }
 
-const handleDeleteStudent = async (studentId: string) => {
-  if (!confirm(`Delete this student record?\n\nThis permanently erases the student AND all of their entered scores/results for every session and term. This action cannot be undone.`)) return
+const fetchResultEntryStatus = async () => {
   try {
-    await api.delete(`/api/teacher/students/${studentId}`)
-    await fetchStudents()
-  } catch (err: any) {
-    console.error('Error deleting student:', err)
-    const errorMsg = err.response?.data?.error || err.message || 'Unknown error'
-    alert(`❌ Deletion Failed: ${errorMsg}`)
+    const { data } = await api.get(`/api/teacher/classes/${classId}/result-entry-status`, {
+      params: { session: session.value, term: term.value }
+    })
+    resultEntryStatus.value = data
+    resultEntryComplete.value = !!data.complete
+  } catch (err) {
+    // Fail open: never lock the form teacher out because of a status-check error.
+    console.error('Error checking result entry status:', err)
+    resultEntryComplete.value = true
   }
 }
 
@@ -418,6 +396,10 @@ onMounted(async () => {
     <div v-if="releaseMessage" class="fm-alert fm-alert-success">{{ releaseMessage }}</div>
     <div v-if="releaseError" class="fm-alert fm-alert-error">{{ releaseError }}</div>
     <div v-if="generateMessage" class="fm-alert fm-alert-info">{{ generateMessage }}</div>
+    <div v-if="!resultEntryComplete" class="fm-alert fm-alert-locked">
+      <Lock class="w-4 h-4 shrink-0" />
+      <span>{{ resultEntryBlockedMessage }}</span>
+    </div>
 
     <!-- Toolbar -->
     <div class="fm-card">
@@ -473,6 +455,8 @@ onMounted(async () => {
               <button
                 class="fm-menu-item"
                 role="menuitem"
+                :disabled="!resultEntryComplete"
+                :title="resultEntryComplete ? '' : resultEntryBlockedMessage"
                 @click="actionsMenuOpen = false; router.push({ name: 'bulk-reports', params: { classId }, query: { session, term } })"
               >
                 <Printer class="w-4 h-4" /> Bulk Reports
@@ -480,6 +464,8 @@ onMounted(async () => {
               <button
                 class="fm-menu-item"
                 role="menuitem"
+                :disabled="!resultEntryComplete"
+                :title="resultEntryComplete ? '' : resultEntryBlockedMessage"
                 @click="actionsMenuOpen = false; router.push({ name: 'teacher-broadsheet', params: { classId }, query: { className, session, term } })"
               >
                 <BarChart3 class="w-4 h-4" /> Broadsheet
@@ -579,7 +565,12 @@ onMounted(async () => {
             </div>
 
             <div class="fm-row-actions">
-              <button class="fm-btn fm-btn-secondary" @click="router.push({ name: 'student-report', params: { studentId: st.studentId }, query: { session: session, term: term, preview: 'true' } })">
+              <button
+                class="fm-btn fm-btn-secondary"
+                :disabled="!resultEntryComplete"
+                :title="resultEntryComplete ? '' : resultEntryBlockedMessage"
+                @click="openStudentReport(st)"
+              >
                 <FileText class="w-4 h-4" /> Report
               </button>
               <button v-if="!st.released" class="fm-btn fm-btn-success" @click="releaseResult(st.studentId, true)">
@@ -587,12 +578,6 @@ onMounted(async () => {
               </button>
               <button v-else class="fm-btn fm-btn-danger" @click="releaseResult(st.studentId, false)">
                 <AlertCircle class="w-4 h-4" /> Revoke
-              </button>
-              <button v-if="isCurrentSession" class="fm-btn fm-btn-icon" @click="openEditModal(st)" title="Edit student" aria-label="Edit student">
-                <Edit2 class="w-4 h-4" />
-              </button>
-              <button v-if="isCurrentSession" class="fm-btn fm-btn-icon fm-btn-icon-danger" @click="handleDeleteStudent(st.studentId)" title="Delete student" aria-label="Delete student">
-                <Trash2 class="w-4 h-4" />
               </button>
             </div>
           </article>
@@ -631,14 +616,14 @@ onMounted(async () => {
                 </td>
                 <td class="fm-cell-center">
                   <div class="fm-cell-actions">
-                    <button v-if="isCurrentSession" class="fm-btn fm-btn-icon" @click="openEditModal(st)" title="Edit student" aria-label="Edit student">
-                      <Edit2 class="w-4 h-4" />
-                    </button>
-                    <button class="fm-btn fm-btn-icon" @click="router.push({ name: 'student-report', params: { studentId: st.studentId }, query: { session: session, term: term, preview: 'true' } })" title="Preview report" aria-label="Preview report">
+                    <button
+                      class="fm-btn fm-btn-icon"
+                      :disabled="!resultEntryComplete"
+                      :title="resultEntryComplete ? 'Preview report' : resultEntryBlockedMessage"
+                      aria-label="Preview report"
+                      @click="openStudentReport(st)"
+                    >
                       <FileText class="w-4 h-4" />
-                    </button>
-                    <button v-if="isCurrentSession" class="fm-btn fm-btn-icon fm-btn-icon-danger" @click="handleDeleteStudent(st.studentId)" title="Delete student" aria-label="Delete student">
-                      <Trash2 class="w-4 h-4" />
                     </button>
                     <button v-if="!st.released" class="fm-btn fm-btn-success" @click="releaseResult(st.studentId, true)">
                       <Send class="w-3.5 h-3.5" /> Release
@@ -807,72 +792,6 @@ onMounted(async () => {
       </div>
     </transition>
 
-    <!-- Edit Student Modal -->
-    <transition name="fade">
-      <div v-if="showEditModal" class="fm-modal-overlay">
-        <div class="fm-modal-backdrop" @click="showEditModal = false"></div>
-        <div class="fm-modal fade-in">
-          <div class="fm-modal-head">
-            <h2 class="fm-modal-title">Edit Student Record</h2>
-            <button class="fm-btn fm-btn-icon" @click="showEditModal = false; editingStudent = null" aria-label="Close">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
-
-          <div class="fm-form">
-            <div class="fm-grid-2">
-              <div class="fm-field">
-                <label class="fm-label" for="edit-first">First name</label>
-                <input id="edit-first" v-model="editedStudent.firstName" type="text" class="fm-input" />
-              </div>
-              <div class="fm-field">
-                <label class="fm-label" for="edit-last">Last name</label>
-                <input id="edit-last" v-model="editedStudent.lastName" type="text" class="fm-input" />
-              </div>
-            </div>
-
-            <div class="fm-grid-2">
-              <div class="fm-field">
-                <label class="fm-label" for="edit-gender">Gender</label>
-                <select id="edit-gender" v-model="editedStudent.gender" class="fm-select">
-                  <option>Male</option>
-                  <option>Female</option>
-                </select>
-              </div>
-              <div v-if="isSSS" class="fm-field">
-                <label class="fm-label" for="edit-stream">Stream</label>
-                <select id="edit-stream" v-model="editedStudent.stream" class="fm-select">
-                  <option value="">Select stream</option>
-                  <option value="Science">Science</option>
-                  <option value="Art">Art</option>
-                  <option value="Commercial">Commercial</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="fm-field">
-              <label class="fm-label">Subjects assigned</label>
-              <StudentSubjectPicker
-                v-model="editedStudent.subjectIds"
-                :subjects="allSubjects"
-                :classLevel="classLevel"
-              />
-            </div>
-
-            <div class="fm-field">
-              <label class="fm-label" for="edit-email">Parent email (optional)</label>
-              <input id="edit-email" v-model="editedStudent.parentEmail" type="email" class="fm-input" placeholder="guardian@example.com" />
-            </div>
-
-            <div class="fm-modal-actions">
-              <button class="fm-btn fm-btn-secondary fm-btn-block" @click="showEditModal = false; editingStudent = null">Cancel</button>
-              <button class="fm-btn fm-btn-primary fm-btn-block" @click="handleUpdateStudent">Save Changes</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </transition>
-
     <!-- Class Subject Enrollment Matrix Modal -->
     <ClassSubjectEnrollmentModal
       :show="showEnrollmentMatrixModal"
@@ -946,6 +865,14 @@ onMounted(async () => {
 .fm-alert-success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
 .fm-alert-error { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
 .fm-alert-info { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+.fm-alert-locked {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
 
 /* Toolbar */
 .fm-toolbar {
@@ -1120,6 +1047,11 @@ onMounted(async () => {
   cursor: pointer;
 }
 .fm-menu-item:hover { background: #f1f5f9; }
+.fm-menu-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.fm-menu-item:disabled:hover { background: transparent; }
 
 /* On desktop the actions sit at the right of the toolbar, so open the
    menu from the right edge to keep it inside the viewport. */
