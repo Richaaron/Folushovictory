@@ -430,7 +430,7 @@ watch([selectedClassId, selectedSession, selectedTerm], () => {
               {{ formatTermLabel(selectedTerm) }}
             </span>
             <span class="rounded-xl bg-sky-100 border-2 border-sky-300 px-3.5 py-1.5 text-sky-950 shadow-xs">
-              Enrolled: {{ broadsheet.students?.length || 0 }} Students
+              Scored: {{ broadsheet.students?.length || 0 }} Students
             </span>
           </div>
         </div>

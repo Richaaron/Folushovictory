@@ -50,6 +50,49 @@ test("keeps showing recorded scores for legacy records without a selection", () 
   assert.equal(sheet.students[0].perSubject.some((p) => p.subjectId === "geo-id"), true);
 });
 
+test("leaves out a student who has no score recorded in any subject", () => {
+  const students = [
+    { id: "s1", firstName: "A", lastName: "B", subjectIds: ["math-id"] },
+    { id: "s2", firstName: "C", lastName: "D", subjectIds: ["math-id"] }
+  ];
+  const scoresByKey = scoresByKeyFor("s1", "math-id");
+  const sheet = numericBroadsheet({ students, subjects, scoresByKey, scale, level });
+  assert.equal(sheet.students.length, 1);
+  assert.equal(sheet.students[0].studentId, "s1");
+});
+
+test("ranks only the students who have scores", () => {
+  const students = [
+    { id: "s1", firstName: "A", lastName: "B", subjectIds: ["math-id"] },
+    { id: "s2", firstName: "C", lastName: "D", subjectIds: ["math-id"] },
+    { id: "s3", firstName: "E", lastName: "F", subjectIds: ["math-id"] }
+  ];
+  const scoresByKey = new Map([
+    ...scoresByKeyFor("s1", "math-id", { ca1: 20, ca2: 20, exam: 50 }),
+    ...scoresByKeyFor("s2", "math-id", { ca1: 5, ca2: 5, exam: 20 })
+  ]);
+  const sheet = numericBroadsheet({ students, subjects, scoresByKey, scale, level });
+  assert.equal(sheet.students.length, 2);
+  const s1 = sheet.students.find((r) => r.studentId === "s1");
+  const s2 = sheet.students.find((r) => r.studentId === "s2");
+  assert.ok(s1 && s2);
+  assert.equal(s1.position, 1);
+  assert.equal(s2.position, 2);
+});
+
+test("keeps a student with a score in only one subject in the ranking", () => {
+  const students = [
+    { id: "s1", firstName: "A", lastName: "B", subjectIds: ["math-id", "geo-id"] },
+    { id: "s2", firstName: "C", lastName: "D", subjectIds: ["math-id"] }
+  ];
+  const scoresByKey = new Map([
+    ...scoresByKeyFor("s1", "math-id", { ca1: 10, ca2: 10, exam: 40 }),
+    ...scoresByKeyFor("s2", "geo-id", { ca1: 8, ca2: 8, exam: 30 })
+  ]);
+  const sheet = numericBroadsheet({ students, subjects, scoresByKey, scale, level });
+  assert.equal(sheet.students.length, 2);
+});
+
 const traitSubjects = [
   { id: "crs-id", name: "CRS", maxScore: 100 },
   { id: "english-id", name: "English Language", maxScore: 100 }

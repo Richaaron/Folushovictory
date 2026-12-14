@@ -127,6 +127,15 @@ export function numericBroadsheet({ students, subjects, scoresByKey, scale, leve
       scores[ps.subjectId] = ps;
     });
 
+    // Students with no score recorded in any subject are left out of the
+    // ranking entirely so an empty (unscored) entry can't drag positions or
+    // averages down. A student counts as scored if any subject (or one of its
+    // alias IDs) has a stored record for them.
+    const hasScores = subjects.some((sub) => {
+      const ids = [sub.id, ...(sub.aliasIds || [])].filter(Boolean);
+      return ids.some((id) => scoresByKey.has(`${st.id}_${id}`));
+    });
+
     return {
       studentId: st.id,
       firstName: st.firstName,
@@ -134,15 +143,19 @@ export function numericBroadsheet({ students, subjects, scoresByKey, scale, leve
       scores,
       perSubject, // Keep for backward compatibility or other uses
       total: sum,
-      average: average
+      average: average,
+      hasScores
     };
   });
+
+  // Only students with at least one recorded score take part in the ranking.
+  const scoredRows = rows.filter((r) => r.hasScores);
 
   // Step 2: Compute Position in Subject for JSS, SSS, Primary and Nursery levels
   const hasSubjectPositions = isSecondary || l === 'Primary' || isNursery;
   if (hasSubjectPositions) {
     subjectIds.forEach(subId => {
-      const subjectScores = rows.map(r => {
+      const subjectScores = scoredRows.map(r => {
         const ps = r.perSubject.find(ps => ps.subjectId === subId);
         return { 
           studentId: r.studentId,
@@ -152,7 +165,7 @@ export function numericBroadsheet({ students, subjects, scoresByKey, scale, leve
       const rankedSub = computeSubjectPositions(subjectScores);
       const posMap = new Map(rankedSub.map(rs => [rs.studentId, rs.subjectPosition]));
       
-      rows.forEach(r => {
+      scoredRows.forEach(r => {
         const ps = r.perSubject.find(ps => ps.subjectId === subId);
         if (ps) {
           ps.subjectPosition = posMap.get(r.studentId);
@@ -162,7 +175,7 @@ export function numericBroadsheet({ students, subjects, scoresByKey, scale, leve
   }
 
   // Step 3: Compute Overall Positions
-  const ranked = computePositions(rows);
+  const ranked = computePositions(scoredRows);
   const byId = new Map(ranked.map((r) => [r.studentId, r]));
   
   return {
