@@ -10,6 +10,8 @@ import {
   Printer,
   BarChart3,
   UserPlus,
+  Edit2,
+  Trash2,
   BookOpen,
   Sliders,
   X,
@@ -49,9 +51,20 @@ const isCurrentSession = computed(() => session.value === activeSchoolSession.va
 const canAddStudents = ref(false)
 const currentClass = ref<any>(null)
 const showAddModal = ref(false)
+const showEditModal = ref(false)
 const showSubjectModal = ref(false)
 const showEnrollmentMatrixModal = ref(false)
 const actionsMenuOpen = ref(false)
+const editingStudent = ref<any>(null)
+const editedStudent = ref({
+  firstName: '',
+  lastName: '',
+  gender: 'Male',
+  parentName: '',
+  parentEmail: '',
+  stream: '',
+  subjectIds: [] as string[]
+})
 
 // Result-print barrier: the form teacher can only print once every subject
 // teacher has entered results for all eligible students.
@@ -203,6 +216,55 @@ const handleAddStudent = async () => {
     console.error('Error adding student:', err)
     const errorMsg = err.response?.data?.error || err.message || 'Unknown error'
     alert(`❌ Enrollment Failed: ${errorMsg}`)
+  }
+}
+
+const openEditModal = (student: any) => {
+  editingStudent.value = student
+  editedStudent.value = {
+    firstName: student.firstName || '',
+    lastName: student.lastName || '',
+    gender: student.gender || 'Male',
+    parentName: student.parentName || '',
+    parentEmail: student.parentEmail || '',
+    stream: student.stream || '',
+    subjectIds: Array.isArray(student.subjectIds) ? [...student.subjectIds] : []
+  }
+  showEditModal.value = true
+}
+
+const handleUpdateStudent = async () => {
+  if (!editingStudent.value) return
+  if (!editedStudent.value.firstName || !editedStudent.value.lastName) {
+    alert('❌ Please enter both first name and last name.')
+    return
+  }
+
+  try {
+    await api.put(`/api/teacher/students/${editingStudent.value.studentId}`, {
+      ...editedStudent.value,
+      classId,
+      subjectIds: editedStudent.value.subjectIds
+    })
+    showEditModal.value = false
+    editingStudent.value = null
+    await fetchStudents()
+  } catch (err: any) {
+    console.error('Error updating student:', err)
+    const errorMsg = err.response?.data?.error || err.message || 'Unknown error'
+    alert(`❌ Update Failed: ${errorMsg}`)
+  }
+}
+
+const handleDeleteStudent = async (studentId: string) => {
+  if (!confirm(`Delete this student record?\n\nThis permanently erases the student AND all of their entered scores/results for every session and term. This action cannot be undone.`)) return
+  try {
+    await api.delete(`/api/teacher/students/${studentId}`)
+    await fetchStudents()
+  } catch (err: any) {
+    console.error('Error deleting student:', err)
+    const errorMsg = err.response?.data?.error || err.message || 'Unknown error'
+    alert(`❌ Deletion Failed: ${errorMsg}`)
   }
 }
 
@@ -533,6 +595,12 @@ onMounted(async () => {
               >
                 <FileText class="w-4 h-4" /> Report
               </button>
+              <button v-if="isCurrentSession" class="fm-btn fm-btn-icon" @click="openEditModal(st)" title="Edit student" aria-label="Edit student">
+                <Edit2 class="w-4 h-4" />
+              </button>
+              <button v-if="isCurrentSession" class="fm-btn fm-btn-icon fm-btn-icon-danger" @click="handleDeleteStudent(st.studentId)" title="Delete student" aria-label="Delete student">
+                <Trash2 class="w-4 h-4" />
+              </button>
             </div>
           </article>
         </div>
@@ -574,6 +642,12 @@ onMounted(async () => {
                       @click="openStudentReport(st)"
                     >
                       <FileText class="w-4 h-4" />
+                    </button>
+                    <button v-if="isCurrentSession" class="fm-btn fm-btn-icon" @click="openEditModal(st)" title="Edit student" aria-label="Edit student">
+                      <Edit2 class="w-4 h-4" />
+                    </button>
+                    <button v-if="isCurrentSession" class="fm-btn fm-btn-icon fm-btn-icon-danger" @click="handleDeleteStudent(st.studentId)" title="Delete student" aria-label="Delete student">
+                      <Trash2 class="w-4 h-4" />
                     </button>
                   </div>
                 </td>
@@ -718,6 +792,72 @@ onMounted(async () => {
             <div class="fm-modal-actions">
               <button class="fm-btn fm-btn-secondary fm-btn-block" @click="showAddModal = false">Cancel</button>
               <button class="fm-btn fm-btn-primary fm-btn-block" @click="handleAddStudent">Enroll Student</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </transition>
+
+    <!-- Edit Student Modal -->
+    <transition name="fade">
+      <div v-if="showEditModal" class="fm-modal-overlay">
+        <div class="fm-modal-backdrop" @click="showEditModal = false"></div>
+        <div class="fm-modal fade-in">
+          <div class="fm-modal-head">
+            <h2 class="fm-modal-title">Edit Student Record</h2>
+            <button class="fm-btn fm-btn-icon" @click="showEditModal = false; editingStudent = null" aria-label="Close">
+              <X class="w-4 h-4" />
+            </button>
+          </div>
+
+          <div class="fm-form">
+            <div class="fm-grid-2">
+              <div class="fm-field">
+                <label class="fm-label" for="edit-first">First name</label>
+                <input id="edit-first" v-model="editedStudent.firstName" type="text" class="fm-input" />
+              </div>
+              <div class="fm-field">
+                <label class="fm-label" for="edit-last">Last name</label>
+                <input id="edit-last" v-model="editedStudent.lastName" type="text" class="fm-input" />
+              </div>
+            </div>
+
+            <div class="fm-grid-2">
+              <div class="fm-field">
+                <label class="fm-label" for="edit-gender">Gender</label>
+                <select id="edit-gender" v-model="editedStudent.gender" class="fm-select">
+                  <option>Male</option>
+                  <option>Female</option>
+                </select>
+              </div>
+              <div v-if="isSSS" class="fm-field">
+                <label class="fm-label" for="edit-stream">Stream</label>
+                <select id="edit-stream" v-model="editedStudent.stream" class="fm-select">
+                  <option value="">Select stream</option>
+                  <option value="Science">Science</option>
+                  <option value="Art">Art</option>
+                  <option value="Commercial">Commercial</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="fm-field">
+              <label class="fm-label">Subjects assigned</label>
+              <StudentSubjectPicker
+                v-model="editedStudent.subjectIds"
+                :subjects="allSubjects"
+                :classLevel="classLevel"
+              />
+            </div>
+
+            <div class="fm-field">
+              <label class="fm-label" for="edit-email">Parent email (optional)</label>
+              <input id="edit-email" v-model="editedStudent.parentEmail" type="email" class="fm-input" placeholder="guardian@example.com" />
+            </div>
+
+            <div class="fm-modal-actions">
+              <button class="fm-btn fm-btn-secondary fm-btn-block" @click="showEditModal = false; editingStudent = null">Cancel</button>
+              <button class="fm-btn fm-btn-primary fm-btn-block" @click="handleUpdateStudent">Save Changes</button>
             </div>
           </div>
         </div>
