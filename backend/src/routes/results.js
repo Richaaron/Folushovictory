@@ -254,12 +254,19 @@ resultsRouter.get(
 
     const cls = await getClassById(classId);
     if (!cls) return res.status(404).json({ error: "Class not found" });
+    // Viewing the broadsheet is form-master only — a subject teacher of the
+    // class must not be able to open it. The score-entry screen, however, pulls
+    // this same data with ?scope=score-entry to show existing marks, class
+    // positions and averages, so that specific scope stays available to a
+    // subject teacher who is assigned to the class.
     if (req.user.role !== Roles.ADMIN) {
       if (req.user.role !== Roles.TEACHER) return res.status(403).json({ error: "Forbidden" });
-      const assignments = await listAssignmentsByTeacher(req.user.username);
-      const isSubjectTeacher = assignments.some((a) => a.classId === classId);
-      const isFormTeacher = cls.formTeacherUsername === req.user.username;
-      if (!isSubjectTeacher && !isFormTeacher) return res.status(403).json({ error: "Forbidden" });
+      let allowed = cls.formTeacherUsername === req.user.username;
+      if (!allowed && String(req.query.scope || "") === "score-entry") {
+        const assignments = await listAssignmentsByTeacher(req.user.username);
+        allowed = assignments.some((a) => a.classId === classId);
+      }
+      if (!allowed) return res.status(403).json({ error: "Forbidden" });
     }
 
     const [students, subjects, scores, scale, publish, school] = await Promise.all([

@@ -58,22 +58,15 @@ const fetchClasses = async () => {
     const { data } = await api.get('/api/admin/classes')
     classes.value = data.classes || []
   } catch (err) {
-    // If user is a teacher, fetch assigned & form classes
+    // Broadsheet is form-master only, so a teacher sees just their form
+    // classes (subject-teacher assignments are intentionally excluded).
     try {
-      const [assignResp, formResp] = await Promise.all([
-        api.get('/api/teacher/assignments'),
-        api.get('/api/teacher/form-classes')
-      ])
-      const classMap = new Map<string, any>()
-      ;(formResp.data?.classes || []).forEach((c: any) => {
-        classMap.set(c.id, { id: c.id, name: c.name, level: c.level })
-      })
-      ;(assignResp.data?.assignments || []).forEach((a: any) => {
-        if (!classMap.has(a.classId)) {
-          classMap.set(a.classId, { id: a.classId, name: a.className, level: a.level })
-        }
-      })
-      classes.value = Array.from(classMap.values())
+      const formResp = await api.get('/api/teacher/form-classes')
+      classes.value = (formResp.data?.classes || []).map((c: any) => ({
+        id: c.id,
+        name: c.name,
+        level: c.level
+      }))
     } catch (teacherErr) {
       console.error('Error fetching teacher classes:', teacherErr)
     }

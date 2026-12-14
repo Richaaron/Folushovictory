@@ -39,6 +39,18 @@ const totalClassStudents = ref(0)
 const detectedSubjectCategory = ref<string>('')
 const detectedSubject = ref<any>(null)
 
+// Broadsheet is form-master only, so the shortcut is hidden for subject
+// teachers who can enter scores but must not open the broadsheet.
+const isFormMaster = ref(false)
+const fetchFormMasterStatus = async () => {
+  try {
+    const { data } = await api.get('/api/teacher/form-classes')
+    isFormMaster.value = (data.classes || []).some((c: any) => c.id === classId)
+  } catch {
+    isFormMaster.value = false
+  }
+}
+
 const subjectCategoryInfo = computed(() => {
   if (!detectedSubjectCategory.value) return null
   const cat = detectedSubjectCategory.value
@@ -506,6 +518,7 @@ const handleSave = async () => {
 
 onMounted(() => {
   fetchStudents()
+  fetchFormMasterStatus()
   window.addEventListener('online', updateOnlineStatus)
   window.addEventListener('offline', updateOnlineStatus)
 })
@@ -625,8 +638,8 @@ const printScoreSheet = () => {
           <span class="hidden sm:inline">Print</span>
         </button>
 
-        <!-- Broadsheet -->
-        <button @click="router.push({ name: 'teacher-broadsheet', params: { classId }, query: { classId, className, session, term } })" title="Open Master Broadsheet"
+        <!-- Broadsheet (form masters only) -->
+        <button v-if="isFormMaster" @click="router.push({ name: 'teacher-broadsheet', params: { classId }, query: { classId, className, session, term } })" title="Open Master Broadsheet"
           class="flex items-center gap-1.5 rounded-xl bg-white border-2 border-[#BAE6FD] px-3.5 py-2.5 text-xs font-black uppercase tracking-wider text-[#0C4A6E] transition hover:bg-sky-50 hover:border-sky-400 shadow-sm active:scale-95">
           <BarChart3 class="w-4 h-4 text-sky-700" />
           <span class="hidden sm:inline">Broadsheet</span>
@@ -752,6 +765,7 @@ const printScoreSheet = () => {
         </div>
       </div>
       <button
+        v-if="isFormMaster"
         type="button"
         @click="router.push({ name: 'teacher-broadsheet', params: { classId }, query: { classId, className, session, term } })"
         class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-black uppercase tracking-wider transition shadow-sm active:scale-95 shrink-0"
