@@ -413,8 +413,6 @@ onMounted(async () => {
               <button
                 class="fm-menu-item"
                 role="menuitem"
-                :disabled="!resultEntryComplete"
-                :title="resultEntryComplete ? '' : resultEntryBlockedMessage"
                 @click="actionsMenuOpen = false; router.push({ name: 'bulk-reports', params: { classId }, query: { session, term } })"
               >
                 <Printer class="w-4 h-4" /> Bulk Reports

@@ -320,9 +320,6 @@ resultsRouter.post(
     if (!cls) return res.status(404).json({ error: "Class not found" });
     if (!(await canAccessClassReports(req, cls))) return res.status(403).json({ error: "Forbidden" });
 
-    const barrier = await resultEntryBarrier(req, cls, String(session), String(term));
-    if (barrier) return res.status(409).json(barrier);
-
     const selectedIds = [...new Set(studentIds.map((id) => String(id).trim()).filter(Boolean))];
     // Fetch ALL students who had scores for this session+term in this class (includes promoted students)
     const studentsInClass = await optionalResult(
