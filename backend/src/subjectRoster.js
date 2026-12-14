@@ -49,7 +49,8 @@ export function studentOffersSubject(student, cls, subject, subjectIds = [String
   // subject selections must not expose them to the entire class.
   if (subjectIsReligious(subject)) return false;
 
-  // Older lower-school records can lack subjectIds because those classes share
-  // a common curriculum. Preserve that behavior only for those legacy records.
-  return selectedIds.length === 0;
+  // All other JSS/Primary subjects are general for the class: every student in
+  // the class offers them, whether or not they have an explicit selection. This
+  // matches isStudentEligibleForSubject used elsewhere (roster UI, broadsheet).
+  return true;
 }

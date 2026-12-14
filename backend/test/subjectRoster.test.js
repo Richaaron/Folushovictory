@@ -50,11 +50,11 @@ test("requires explicit enrollment for lower-school Religious Studies aliases", 
   assert.equal(studentOffersSubject({ subjectIds: ["religious-id"] }, cls, irs, aliasIds), true);
 });
 
-test("preserves shared lower-school rosters for legacy records without subject selections", () => {
+test("offers general lower-school subjects to every student in the class", () => {
   const cls = { id: "jss-1", level: "JSS" };
   const english = { id: "english-id", name: "English Language" };
   assert.equal(studentOffersSubject({ subjectIds: [] }, cls, english), true);
-  assert.equal(studentOffersSubject({ subjectIds: ["math-id"] }, cls, english), false);
+  assert.equal(studentOffersSubject({ subjectIds: ["math-id"] }, cls, english), true);
 });
 
 test("excludes every subject when the no-subjects sentinel is set", () => {
