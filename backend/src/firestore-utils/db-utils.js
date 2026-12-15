@@ -13,6 +13,21 @@ export function getIdColumnName(collectionName) {
   return "id";
 }
 
+const MISSING_COLUMN_PATTERN = /Could not find the '([^']+)' column/;
+
+/**
+ * PostgREST answers a write that references an unknown column with PGRST204 and a
+ * message like: Could not find the 'assessmentType' column of 'classes' in the
+ * schema cache. Some legacy app fields outlive the matching Postgres column, so we
+ * surface the column name to let a caller drop it and retry instead of failing.
+ */
+function extractMissingColumn(error) {
+  if (!error) return null;
+  const text = [error.message, error.details, error.hint].filter(Boolean).join(" ");
+  const match = text.match(MISSING_COLUMN_PATTERN);
+  return match ? match[1] : null;
+}
+
 /**
  * Safe database operations with built-in validation and Supabase integration
  */
@@ -68,13 +83,39 @@ export class SafeDatabase {
         updatedAt: new Date().toISOString()
       };
 
-      const { data: inserted, error: insertErr } = await getSupabase()
-        .from(collectionName)
-        .insert([finalData])
-        .select()
-        .single();
+      // When the caller opts in, keep the insert working even if the live table
+      // predates one of the app's legacy fields: drop the column Postgres reports
+      // as missing and retry, instead of failing the whole create.
+      let payload = finalData;
+      let inserted = null;
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        const { data: row, error: insertErr } = await getSupabase()
+          .from(collectionName)
+          .insert([payload])
+          .select()
+          .single();
 
-      if (insertErr) throw insertErr;
+        if (!insertErr) {
+          inserted = row;
+          break;
+        }
+
+        const missingColumn = options.dropUnknownColumns ? extractMissingColumn(insertErr) : null;
+        const shouldDrop =
+          missingColumn &&
+          missingColumn !== idCol &&
+          Object.prototype.hasOwnProperty.call(payload, missingColumn);
+
+        if (shouldDrop) {
+          const { [missingColumn]: _droppedColumn, ...rest } = payload;
+          payload = rest;
+          continue;
+        }
+
+        throw insertErr;
+      }
+
+      if (!inserted) throw new Error(`Failed to create ${schemaKey}: insert returned no row`);
 
       if (collectionName === "config") {
         return { id: docId, ...inserted.value };

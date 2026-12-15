@@ -1,7 +1,13 @@
 import { SafeDatabase } from "../firestore-utils/index.js";
 
 export async function createClass(data) {
-  return SafeDatabase.createWithValidation("classes", data, "class", { checkDuplicates: true });
+  // dropUnknownColumns: the live `classes` table may not have every legacy field the
+  // app still sends (e.g. assessmentType, track, subjectIds). Drop any column Postgres
+  // doesn't have instead of failing the create — this is what let class splits die.
+  return SafeDatabase.createWithValidation("classes", data, "class", {
+    checkDuplicates: true,
+    dropUnknownColumns: true
+  });
 }
 
 export async function listClasses() {
