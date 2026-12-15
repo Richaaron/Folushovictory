@@ -486,75 +486,80 @@ onMounted(fetchClasses)
     </transition>
 
     <transition name="fade">
-      <div v-if="showSplitModal" class="fixed inset-0 z-[115] flex items-start justify-center px-4 pb-8 pt-20 sm:items-center sm:p-6">
+      <div v-if="showSplitModal" class="fixed inset-0 z-[115] flex items-end justify-center sm:items-center sm:p-6">
         <div class="absolute inset-0 bg-[#1B2A4A]/80 backdrop-blur-sm" @click="showSplitModal = false"></div>
-        <div class="parchment-card relative z-10 w-full max-w-2xl p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
-          <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
+        <div class="parchment-card relative z-10 flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-b-none shadow-2xl sm:max-h-[90vh] sm:rounded-b-xl">
+          <!-- Fixed header -->
+          <div class="flex items-start justify-between gap-4 border-b border-[#C9A84C]/12 p-5 sm:p-6">
+            <div class="min-w-0">
               <p class="text-[10px] uppercase tracking-[0.35em] text-[#C9A84C]/50 font-bold">Split class</p>
-              <h2 class="academic-heading text-2xl text-[#FAFAF7] mt-1">{{ splitTarget?.name }}</h2>
+              <h2 class="academic-heading text-xl sm:text-2xl text-[#FAFAF7] mt-1 truncate">{{ splitTarget?.name }}</h2>
             </div>
-            <button @click="showSplitModal = false" class="chalkboard-btn text-[10px]">Close</button>
+            <button @click="showSplitModal = false" class="chalkboard-btn text-[10px] shrink-0">Close</button>
           </div>
 
-          <div class="mt-6 rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-4 text-xs text-[#F5F0E8]/60">
-            Splitting creates a second class and moves the students you select into it.
-            Every score already recorded for those students is carried across automatically — no marks are lost.
-          </div>
+          <!-- Scrollable body -->
+          <div class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+            <div class="rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-4 text-xs text-[#F5F0E8]/60">
+              Splitting creates a second class and moves the students you select into it.
+              Every score already recorded for those students is carried across automatically — no marks are lost.
+            </div>
 
-          <div class="mt-6 grid gap-4 sm:grid-cols-2">
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label class="text-xs font-bold text-[#C9A84C]/70 block mb-2 uppercase tracking-wider">Original class name</label>
+                <input v-model="splitSourceName" class="academic-input" placeholder="e.g. JSS 1A" />
+              </div>
+              <div>
+                <label class="text-xs font-bold text-[#C9A84C]/70 block mb-2 uppercase tracking-wider">New class name</label>
+                <input v-model="splitNewName" class="academic-input" placeholder="e.g. JSS 1B" />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-3">
+              <p class="text-xs font-bold text-[#C9A84C]/70 uppercase tracking-wider">
+                Move students
+                <span class="ml-2 normal-case font-normal text-[#F5F0E8]/50">{{ splitSelected.length }} selected</span>
+              </p>
+              <div class="flex gap-2">
+                <button @click="selectAllSplit" class="chalkboard-btn text-[10px]">Select all</button>
+                <button @click="clearSplitSelection" class="chalkboard-btn text-[10px]">Clear</button>
+              </div>
+            </div>
+
             <div>
-              <label class="text-xs font-bold text-[#C9A84C]/70 block mb-2 uppercase tracking-wider">Original class name</label>
-              <input v-model="splitSourceName" class="academic-input" placeholder="e.g. JSS 1A" />
-            </div>
-            <div>
-              <label class="text-xs font-bold text-[#C9A84C]/70 block mb-2 uppercase tracking-wider">New class name</label>
-              <input v-model="splitNewName" class="academic-input" placeholder="e.g. JSS 1B" />
+              <div v-if="splitStudentsLoading" class="flex min-h-[120px] items-center justify-center">
+                <Loader2 class="w-8 h-8 text-[#C9A84C]/50 animate-spin" />
+              </div>
+              <div v-else-if="splitStudents.length === 0" class="rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-6 text-center text-[#F5F0E8]/50 text-sm">
+                This class has no students to move.
+              </div>
+              <ul v-else class="grid gap-2">
+                <li
+                  v-for="s in splitStudents"
+                  :key="s.studentId"
+                  class="cursor-pointer rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-3 flex items-center gap-3 transition-colors"
+                  :class="{ 'border-[#C9A84C]/50 bg-[#C9A84C]/10': splitSelected.includes(s.studentId) }"
+                  @click="toggleSplitStudent(s.studentId)"
+                >
+                  <input type="checkbox" :checked="splitSelected.includes(s.studentId)" class="pointer-events-none h-4 w-4 accent-[#C9A84C]" />
+                  <div class="min-w-0">
+                    <p class="font-bold text-[#FAFAF7] truncate">{{ s.lastName }} {{ s.firstName }}</p>
+                    <p class="text-xs text-[#F5F0E8]/50 mt-0.5">{{ s.studentId }}</p>
+                  </div>
+                </li>
+              </ul>
             </div>
           </div>
 
-          <div class="mt-6 flex items-center justify-between gap-3">
-            <p class="text-xs font-bold text-[#C9A84C]/70 uppercase tracking-wider">
-              Move students
-              <span class="ml-2 normal-case font-normal text-[#F5F0E8]/50">{{ splitSelected.length }} selected</span>
-            </p>
-            <div class="flex gap-2">
-              <button @click="selectAllSplit" class="chalkboard-btn text-[10px]">Select all</button>
-              <button @click="clearSplitSelection" class="chalkboard-btn text-[10px]">Clear</button>
-            </div>
-          </div>
-
-          <div class="mt-4">
-            <div v-if="splitStudentsLoading" class="flex min-h-[160px] items-center justify-center">
-              <Loader2 class="w-8 h-8 text-[#C9A84C]/50 animate-spin" />
-            </div>
-            <div v-else-if="splitStudents.length === 0" class="rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-6 text-center text-[#F5F0E8]/50 text-sm">
-              This class has no students to move.
-            </div>
-            <ul v-else class="max-h-72 overflow-y-auto grid gap-2 pr-1">
-              <li
-                v-for="s in splitStudents"
-                :key="s.studentId"
-                class="cursor-pointer rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-3 flex items-center gap-3 transition-colors"
-                :class="{ 'border-[#C9A84C]/50 bg-[#C9A84C]/10': splitSelected.includes(s.studentId) }"
-                @click="toggleSplitStudent(s.studentId)"
-              >
-                <input type="checkbox" :checked="splitSelected.includes(s.studentId)" class="pointer-events-none h-4 w-4 accent-[#C9A84C]" />
-                <div class="min-w-0">
-                  <p class="font-bold text-[#FAFAF7] truncate">{{ s.lastName }} {{ s.firstName }}</p>
-                  <p class="text-xs text-[#F5F0E8]/50 mt-0.5">{{ s.studentId }}</p>
-                </div>
-              </li>
-            </ul>
-          </div>
-
-          <div class="flex flex-col gap-3 pt-6 sm:flex-row">
-            <button @click="showSplitModal = false" class="chalkboard-btn flex-1">Cancel</button>
-            <button @click="handleSplitClass" :disabled="splitLoading" class="chalkboard-btn chalkboard-btn-gold flex-[2] justify-center">
+          <!-- Sticky footer actions: always visible, even on mobile -->
+          <div class="flex flex-col gap-3 border-t border-[#C9A84C]/12 bg-[#1B2A4A] p-4 sm:flex-row sm:p-6">
+            <button @click="handleSplitClass" :disabled="splitLoading" class="chalkboard-btn chalkboard-btn-gold justify-center order-1 sm:order-2 sm:flex-[2]">
               <Loader2 v-if="splitLoading" class="w-4 h-4 animate-spin" />
               <Scissors v-else class="w-4 h-4" />
               <span>{{ splitLoading ? 'Splitting...' : 'Split class' }}</span>
             </button>
+            <button @click="showSplitModal = false" class="chalkboard-btn justify-center order-2 sm:order-1 sm:flex-1">Cancel</button>
           </div>
         </div>
       </div>
