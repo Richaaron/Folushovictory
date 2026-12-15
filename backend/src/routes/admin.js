@@ -1635,77 +1635,104 @@ adminRouter.post(
     const movableIds = requestedIds.filter((id) => sourceStudentIds.has(id.toLowerCase()));
     const skipped = requestedIds.length - movableIds.length;
 
+    // withErrorHandling() rewrites DB errors into a generic "An error occurred",
+    // which surfaces as a bare 500 in the UI. Tag each step instead so the admin
+    // sees exactly what failed.
+    const stepError = (step, err) => {
+      const detail = err?.originalError?.message || err?.message || String(err);
+      console.error(`[split] ${step}:`, err);
+      const e = new Error(`${step} — ${detail}`);
+      e.statusCode = 400;
+      return e;
+    };
+
     // 1) Create the sibling class, mirroring the source configuration.
-    const derivedAssessmentType =
-      sourceClass.assessmentType ||
-      (String(sourceClass.level || "").toLowerCase().includes("nursery") ? "TRAIT" : "NUMERIC");
-    const newClass = await createClass({
-      name: trimmedNewName,
-      level: sourceClass.level,
-      track: sourceClass.track || null,
-      assessmentType: derivedAssessmentType,
-      formTeacherUsername: null,
-      subjectIds: Array.isArray(sourceClass.subjectIds) ? [...sourceClass.subjectIds] : []
-    });
-    const newClassId = newClass.id || newClass._id;
+    let newClassId;
+    try {
+      const derivedAssessmentType =
+        sourceClass.assessmentType ||
+        (String(sourceClass.level || "").toLowerCase().includes("nursery") ? "TRAIT" : "NUMERIC");
+      const newClass = await createClass({
+        name: trimmedNewName,
+        level: sourceClass.level,
+        track: sourceClass.track || null,
+        assessmentType: derivedAssessmentType,
+        formTeacherUsername: null,
+        subjectIds: Array.isArray(sourceClass.subjectIds) ? [...sourceClass.subjectIds] : []
+      });
+      newClassId = newClass.id || newClass._id;
+      if (!newClassId) throw new Error("created class has no id");
+    } catch (err) {
+      throw stepError("Could not create the new class", err);
+    }
 
     // 2) Carry the students' scores across BEFORE touching the roster, so the
-    //    no-loss guarantee holds even if a later step fails.
-    const { migrated } = await migrateScoresToClass({
-      studentIds: movableIds,
-      fromClassId: classId,
-      toClassId: newClassId
-    });
+    //    no-loss guarantee holds even if a later step fails. Copy-first/delete-
+    //    after means a failure here cannot destroy a mark.
+    let migrated = 0;
+    try {
+      ({ migrated } = await migrateScoresToClass({
+        studentIds: movableIds,
+        fromClassId: classId,
+        toClassId: newClassId
+      }));
+    } catch (err) {
+      throw stepError("Could not move the students' existing scores (no scores were changed)", err);
+    }
 
     // 3) Move the students into the new class.
-    const studentOps = movableIds.map((studentId) => ({
-      type: "update",
-      collectionName: "students",
-      docId: studentId.toLowerCase(),
-      data: { classId: newClassId }
-    }));
-    for (let i = 0; i < studentOps.length; i += 50) {
-      await SafeDatabase.batchWrite(studentOps.slice(i, i + 50));
-    }
-
-    // 4) Duplicate the subject-teacher assignments so the new class stays staffed
-    //    (without this, subject teachers could no longer enter scores for it).
-    const sourceAssignments = await listAssignmentsByClass(classId);
-    const seenTriplets = new Set();
-    const assignmentOps = [];
-    for (const a of sourceAssignments) {
-      const key = `${String(a.teacherUsername || "").toLowerCase()}|${a.subjectId}`;
-      if (seenTriplets.has(key)) continue;
-      seenTriplets.add(key);
-      assignmentOps.push(createAssignment({
-        teacherUsername: a.teacherUsername,
-        classId: newClassId,
-        subjectId: a.subjectId
+    try {
+      const studentOps = movableIds.map((studentId) => ({
+        type: "update",
+        collectionName: "students",
+        docId: studentId.toLowerCase(),
+        data: { classId: newClassId }
       }));
+      for (let i = 0; i < studentOps.length; i += 50) {
+        await SafeDatabase.batchWrite(studentOps.slice(i, i + 50));
+      }
+    } catch (err) {
+      throw stepError("Could not move the selected students into the new class", err);
     }
-    await Promise.all(assignmentOps);
 
-    // 5) Optionally rename the source class (e.g. "JSS 1" -> "JSS 1A").
+    // 4) BEST EFFORT: duplicate the subject-teacher assignments so the new class
+    //    stays staffed. A stale assignment (e.g. one pointing at a deleted
+    //    teacher) must never abort a split that has already moved the students,
+    //    so failures are logged but swallowed.
+    let copiedAssignments = 0;
+    try {
+      const sourceAssignments = await listAssignmentsByClass(classId);
+      const seenTriplets = new Set();
+      for (const a of sourceAssignments) {
+        const key = `${String(a.teacherUsername || "").toLowerCase()}|${a.subjectId}`;
+        if (seenTriplets.has(key)) continue;
+        seenTriplets.add(key);
+        await createAssignment({
+          teacherUsername: a.teacherUsername,
+          classId: newClassId,
+          subjectId: a.subjectId
+        });
+        copiedAssignments++;
+      }
+    } catch (err) {
+      console.error("[split] subject-teacher copy skipped:", err?.originalError?.message || err?.message || err);
+    }
+
+    // 5) BEST EFFORT: rename the source class (e.g. "JSS 1" -> "JSS 1A").
     const trimmedSourceName = String(sourceName || "").trim();
     let renamed = false;
     if (trimmedSourceName && trimmedSourceName.toLowerCase() !== String(sourceClass.name || "").trim().toLowerCase()) {
       const renameTaken = allClasses.some(
         (c) => c.id !== classId && String(c.name || "").trim().toLowerCase() === trimmedSourceName.toLowerCase()
       );
-      if (renameTaken) {
-        return res.json({
-          success: true,
-          warning: `Students were moved, but the source class could not be renamed: a class named "${trimmedSourceName}" already exists.`,
-          sourceClass: { id: classId, name: sourceClass.name },
-          newClass: { id: newClassId, name: trimmedNewName },
-          movedStudents: movableIds.length,
-          migratedScores: migrated,
-          copiedAssignments: assignmentOps.length,
-          skipped
-        });
+      if (!renameTaken) {
+        try {
+          await updateClass(classId, { name: trimmedSourceName });
+          renamed = true;
+        } catch (err) {
+          console.error("[split] source rename skipped:", err?.originalError?.message || err?.message || err);
+        }
       }
-      await updateClass(classId, { name: trimmedSourceName });
-      renamed = true;
     }
 
     return res.json({
@@ -1714,7 +1741,7 @@ adminRouter.post(
       newClass: { id: newClassId, name: trimmedNewName },
       movedStudents: movableIds.length,
       migratedScores: migrated,
-      copiedAssignments: assignmentOps.length,
+      copiedAssignments,
       skipped
     });
   })
