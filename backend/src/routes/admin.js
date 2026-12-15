@@ -1747,6 +1747,180 @@ adminRouter.post(
   })
 );
 
+adminRouter.post(
+  "/classes/:classId/merge",
+  asyncHandler(async (req, res) => {
+    // ADMIN: Merge one class into another — the inverse of a split. The class in the
+    // URL is the one that disappears; its students, marks, assignments and
+    // class-scoped records all move into `targetClassId`.
+    //
+    // As with the split, NO SCORE IS LOST: marks are re-keyed onto the surviving
+    // class (copy-first, delete-after) before anything is removed, and the source
+    // class is only deleted once it is verifiably empty of students and marks.
+    const { classId } = req.params;
+    const { targetClassId, targetName } = req.body || {};
+
+    const sourceClass = await getClassById(classId);
+    if (!sourceClass) return res.status(404).json({ error: "Class not found" });
+    if (!targetClassId) return res.status(400).json({ error: "Choose the class to merge into" });
+    if (String(targetClassId) === String(classId)) {
+      return res.status(400).json({ error: "A class cannot be merged into itself" });
+    }
+    const targetClass = await getClassById(targetClassId);
+    if (!targetClass) return res.status(400).json({ error: "The class to merge into no longer exists" });
+
+    const stepError = (step, err) => {
+      const detail = err?.originalError?.message || err?.message || String(err);
+      console.error(`[merge] ${step}:`, err);
+      const e = new Error(`${step} — ${detail}`);
+      e.statusCode = 400;
+      return e;
+    };
+
+    const sourceStudents = await listStudentsByClass(classId);
+    const movedIds = sourceStudents.map((s) => String(s.studentId || "").trim()).filter(Boolean);
+
+    // Sweep up any score rows still keyed to the source class (e.g. left behind by
+    // an earlier move) so nothing stays behind to be cascade-deleted.
+    let leftoverStudentIds = [];
+    try {
+      const { data: leftoverScores } = await SafeDatabase.query(
+        "scores",
+        [["classId", "==", classId]],
+        { pageSize: 1000 }
+      );
+      leftoverStudentIds = (leftoverScores || []).map((s) => String(s.studentId || "").trim()).filter(Boolean);
+    } catch (err) {
+      console.error("[merge] leftover-score scan skipped:", err?.originalError?.message || err?.message || err);
+    }
+
+    // 1) Re-key every mark onto the surviving class BEFORE touching the roster.
+    let migrated = 0;
+    try {
+      ({ migrated } = await migrateScoresToClass({
+        studentIds: [...new Set([...movedIds, ...leftoverStudentIds])],
+        fromClassId: classId,
+        toClassId: targetClassId
+      }));
+    } catch (err) {
+      throw stepError("Could not move the students' existing scores (no scores were changed)", err);
+    }
+
+    // 2) Move the students across.
+    try {
+      const studentOps = movedIds.map((studentId) => ({
+        type: "update",
+        collectionName: "students",
+        docId: studentId.toLowerCase(),
+        data: { classId: targetClassId }
+      }));
+      for (let i = 0; i < studentOps.length; i += 50) {
+        await SafeDatabase.batchWrite(studentOps.slice(i, i + 50));
+      }
+    } catch (err) {
+      throw stepError("Could not move the students into the target class", err);
+    }
+
+    // 3) BEST EFFORT: keep the surviving class staffed by copying any subject-teacher
+    //    assignment the source had but the target lacks. Never aborts the merge.
+    let copiedAssignments = 0;
+    try {
+      const [sourceAssignments, targetAssignments] = await Promise.all([
+        listAssignmentsByClass(classId),
+        listAssignmentsByClass(targetClassId)
+      ]);
+      const existing = new Set(
+        targetAssignments.map((a) => `${String(a.teacherUsername || "").toLowerCase()}|${a.subjectId}`)
+      );
+      for (const a of sourceAssignments) {
+        const key = `${String(a.teacherUsername || "").toLowerCase()}|${a.subjectId}`;
+        if (existing.has(key)) continue;
+        existing.add(key);
+        await createAssignment({ teacherUsername: a.teacherUsername, classId: targetClassId, subjectId: a.subjectId });
+        copiedAssignments++;
+      }
+    } catch (err) {
+      console.error("[merge] subject-teacher copy skipped:", err?.originalError?.message || err?.message || err);
+    }
+
+    // 4) BEST EFFORT: re-point class-scoped records so they survive the source
+    //    class being removed (these ids are student-keyed, so no key conflicts).
+    const reassigned = {};
+    for (const collectionName of ["remarks", "releases", "learningActivities"]) {
+      try {
+        const { data } = await SafeDatabase.query(
+          collectionName,
+          [["classId", "==", classId]],
+          { pageSize: 1000 }
+        );
+        for (const row of data || []) {
+          await SafeDatabase.updateWithValidation(collectionName, row.id, { classId: targetClassId });
+        }
+        reassigned[collectionName] = (data || []).length;
+      } catch (err) {
+        console.error(`[merge] ${collectionName} re-point skipped:`, err?.originalError?.message || err?.message || err);
+        reassigned[collectionName] = "skipped";
+      }
+    }
+
+    // 5) Rename the surviving class if asked (e.g. "JSS 1A" -> "JSS 1").
+    const trimmedTargetName = String(targetName || "").trim();
+    let targetFinalName = targetClass.name;
+    if (trimmedTargetName && trimmedTargetName.toLowerCase() !== String(targetClass.name || "").trim().toLowerCase()) {
+      try {
+        const allClasses = await listClasses();
+        const taken = allClasses.some(
+          (c) =>
+            c.id !== targetClassId &&
+            c.id !== classId &&
+            String(c.name || "").trim().toLowerCase() === trimmedTargetName.toLowerCase()
+        );
+        if (!taken) {
+          await updateClass(targetClassId, { name: trimmedTargetName });
+          targetFinalName = trimmedTargetName;
+        }
+      } catch (err) {
+        console.error("[merge] target rename skipped:", err?.originalError?.message || err?.message || err);
+      }
+    }
+
+    // 6) Remove the emptied source class — but only if it is truly empty, so a
+    //    student or a leftover mark can never be cascade-deleted along with it.
+    let deleted = false;
+    let warning = null;
+    try {
+      const remainingStudents = await listStudentsByClass(classId);
+      const { data: remainingScores } = await SafeDatabase.query(
+        "scores",
+        [["classId", "==", classId]],
+        { pageSize: 1000 }
+      );
+      const remaining = (remainingStudents || []).length;
+      const remainingMarks = (remainingScores || []).length;
+      if (remaining > 0 || remainingMarks > 0) {
+        warning = `"${sourceClass.name}" still held ${remaining} student(s) and ${remainingMarks} score record(s) after the merge, so it was left in place — move those across before deleting it.`;
+      } else {
+        await SafeDatabase.deleteWithValidation("classes", classId);
+        deleted = true;
+      }
+    } catch (err) {
+      console.error("[merge] source class delete skipped:", err?.originalError?.message || err?.message || err);
+      warning = `"${sourceClass.name}" could not be removed automatically — delete it once you have checked it is empty.`;
+    }
+
+    return res.json({
+      success: true,
+      sourceClass: { id: classId, name: sourceClass.name, deleted },
+      targetClass: { id: targetClassId, name: targetFinalName },
+      movedStudents: movedIds.length,
+      migratedScores: migrated,
+      copiedAssignments,
+      reassigned,
+      warning
+    });
+  })
+);
+
 adminRouter.get(
   "/subjects",
   asyncHandler(async (req, res) => {

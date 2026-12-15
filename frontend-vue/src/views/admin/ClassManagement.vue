@@ -10,7 +10,8 @@ import {
   Sparkles,
   BookOpen,
   TrendingUp,
-  Scissors
+  Scissors,
+  Merge
 } from 'lucide-vue-next'
 import api from '../../services/api'
 import SubjectManagementModal from '../../components/SubjectManagementModal.vue'
@@ -38,6 +39,12 @@ const splitStudents = ref<any[]>([])
 const splitSelected = ref<string[]>([])
 const splitLoading = ref(false)
 const splitStudentsLoading = ref(false)
+
+const showMergeModal = ref(false)
+const mergeSource = ref<any>(null)
+const mergeTargetId = ref('')
+const mergeTargetName = ref('')
+const mergeLoading = ref(false)
 
 const handlePromoteStudents = async () => {
   if (!confirm('⚡ Are you sure you want to promote ALL students to their next respective class? (e.g. Primary 1 -> Primary 2, JSS 1 -> JSS 2, SSS 1 -> SSS 2, etc.)')) {
@@ -217,6 +224,56 @@ const handleSplitClass = async () => {
   }
 }
 
+// Merge a class into another one — the exact inverse of a split. The backend moves
+// every student and re-keys their scores, so no marks are lost.
+const mergeCandidates = computed(() => classes.value.filter((c) => c.id !== mergeSource.value?.id))
+
+const openMerge = (cls: any) => {
+  mergeSource.value = cls
+  mergeTargetId.value = ''
+  mergeTargetName.value = ''
+  showMergeModal.value = true
+}
+
+const onMergeTargetChange = () => {
+  const target = classes.value.find((c) => c.id === mergeTargetId.value)
+  mergeTargetName.value = target?.name || ''
+}
+
+const handleMergeClass = async () => {
+  if (!mergeSource.value) return
+  if (!mergeTargetId.value) {
+    alert('Choose the class to merge into.')
+    return
+  }
+  const target = classes.value.find((c) => c.id === mergeTargetId.value)
+  const label = mergeTargetName.value.trim() || target?.name || 'the selected class'
+  const confirmed = confirm(
+    `Merge "${mergeSource.value.name}" into "${label}"?\n\n` +
+    `Every student and their marks move across, and "${mergeSource.value.name}" is removed.`
+  )
+  if (!confirmed) return
+  mergeLoading.value = true
+  try {
+    const { data } = await api.post(`/api/admin/classes/${mergeSource.value.id}/merge`, {
+      targetClassId: mergeTargetId.value,
+      targetName: mergeTargetName.value.trim() || undefined
+    })
+    showMergeModal.value = false
+    const warn = data.warning ? `\n\n⚠ ${data.warning}` : ''
+    alert(
+      `✓ Merge complete: "${data.sourceClass.name}" → "${data.targetClass.name}".\n` +
+      `Moved ${data.movedStudents} student(s) and migrated ${data.migratedScores} score record(s) — no scores were lost.${warn}`
+    )
+    await fetchClasses()
+  } catch (err: any) {
+    console.error('Error merging class:', err)
+    alert(`❌ Failed to merge class: ${err.response?.data?.error || err.message}`)
+  } finally {
+    mergeLoading.value = false
+  }
+}
+
 onMounted(fetchClasses)
 </script>
 
@@ -356,6 +413,14 @@ onMounted(fetchClasses)
           >
             <Scissors class="w-3 h-3" />
             Split into two classes
+          </button>
+
+          <button
+            @click="openMerge(cls)"
+            class="mt-3 w-full chalkboard-btn text-[10px] justify-center text-amber-300 border-amber-500/30 hover:bg-amber-950/40"
+          >
+            <Merge class="w-3 h-3" />
+            Merge into another class
           </button>
         </div>
       </template>
@@ -560,6 +625,62 @@ onMounted(fetchClasses)
               <span>{{ splitLoading ? 'Splitting...' : 'Split class' }}</span>
             </button>
             <button @click="showSplitModal = false" class="chalkboard-btn justify-center order-2 sm:order-1 sm:flex-1">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </transition>
+
+    <transition name="fade">
+      <div v-if="showMergeModal" class="fixed inset-0 z-[115] flex items-end justify-center sm:items-center sm:p-6">
+        <div class="absolute inset-0 bg-[#1B2A4A]/80 backdrop-blur-sm" @click="showMergeModal = false"></div>
+        <div class="parchment-card relative z-10 flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-b-none shadow-2xl sm:max-h-[90vh] sm:rounded-b-xl">
+          <!-- Fixed header -->
+          <div class="flex items-start justify-between gap-4 border-b border-[#C9A84C]/12 p-5 sm:p-6">
+            <div class="min-w-0">
+              <p class="text-[10px] uppercase tracking-[0.35em] text-[#C9A84C]/50 font-bold">Merge class</p>
+              <h2 class="academic-heading text-xl sm:text-2xl text-[#FAFAF7] mt-1 truncate">{{ mergeSource?.name }}</h2>
+            </div>
+            <button @click="showMergeModal = false" class="chalkboard-btn text-[10px] shrink-0">Close</button>
+          </div>
+
+          <!-- Scrollable body -->
+          <div class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+            <div class="rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-4 text-xs text-[#F5F0E8]/60">
+              Merging moves every student and their marks into the class you choose, then removes
+              "{{ mergeSource?.name }}". It is the exact reverse of a split — no scores are lost.
+            </div>
+
+            <div>
+              <label class="text-xs font-bold text-[#C9A84C]/70 block mb-2 uppercase tracking-wider">Merge into</label>
+              <select v-model="mergeTargetId" class="academic-select" @change="onMergeTargetChange">
+                <option value="">Select a class…</option>
+                <option v-for="c in mergeCandidates" :key="c.id" :value="c.id">
+                  {{ c.name }} ({{ (c.studentCount !== undefined) ? c.studentCount : (c.studentIds?.length || 0) }} students)
+                </option>
+              </select>
+              <p v-if="mergeCandidates.length === 0" class="mt-2 text-xs text-[#F5F0E8]/50">
+                There is no other class to merge into yet.
+              </p>
+            </div>
+
+            <div>
+              <label class="text-xs font-bold text-[#C9A84C]/70 block mb-2 uppercase tracking-wider">Name of the combined class</label>
+              <input v-model="mergeTargetName" class="academic-input" placeholder="e.g. JSS 1" />
+            </div>
+          </div>
+
+          <!-- Sticky footer actions: always visible, even on mobile -->
+          <div class="flex flex-col gap-3 border-t border-[#C9A84C]/12 bg-[#1B2A4A] p-4 sm:flex-row sm:p-6">
+            <button
+              @click="handleMergeClass"
+              :disabled="mergeLoading || !mergeTargetId"
+              class="chalkboard-btn chalkboard-btn-gold justify-center order-1 sm:order-2 sm:flex-[2] disabled:opacity-50"
+            >
+              <Loader2 v-if="mergeLoading" class="w-4 h-4 animate-spin" />
+              <Merge v-else class="w-4 h-4" />
+              <span>{{ mergeLoading ? 'Merging...' : 'Merge classes' }}</span>
+            </button>
+            <button @click="showMergeModal = false" class="chalkboard-btn justify-center order-2 sm:order-1 sm:flex-1">Cancel</button>
           </div>
         </div>
       </div>
