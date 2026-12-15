@@ -127,3 +127,59 @@ export async function listScoresForStudentSession({ session, studentId }) {
   );
   return dedupeScores(data);
 }
+
+/**
+ * Move every score a set of students earned while in one class across to another
+ * class. Used when a class is split (e.g. JSS 1 -> JSS 1A / JSS 1B): a student's
+ * classId changes, but their marks are keyed by the OLD class id both in the
+ * document id (session_term_classId_studentId_subjectId) and in the stored
+ * classId field, so without this `listScoresForClass` would no longer find them.
+ *
+ * Data-safety contract: for each score we CREATE the new document first and only
+ * DELETE the old one after the copy succeeds. A failure part-way through can
+ * therefore never destroy a mark — at worst a score briefly exists under both
+ * class ids, which is recoverable.
+ */
+export async function migrateScoresToClass({ studentIds, fromClassId, toClassId }) {
+  const from = String(fromClassId || "").trim();
+  const to = String(toClassId || "").trim();
+  const ids = [...new Set((studentIds || []).map((id) => String(id || "").trim()).filter(Boolean))];
+  if (!from || !to || from === to || ids.length === 0) return { migrated: 0 };
+
+  let migrated = 0;
+  for (const studentId of ids) {
+    // Match on the student id defensively (the app stores ids lower-cased, but
+    // older records may differ in case) so no score is silently left behind.
+    const variants = [...new Set([studentId, studentId.toLowerCase(), studentId.toUpperCase()])];
+    const { data: scores } = await SafeDatabase.query(
+      "scores",
+      [["studentId", "in", variants]],
+      { pageSize: 1000 }
+    );
+
+    const creates = [];
+    const deletes = [];
+    for (const score of scores || []) {
+      if (String(score.classId || "").trim() !== from) continue;
+      const newId = scoreId({
+        session: score.session,
+        term: score.term,
+        classId: to,
+        studentId: score.studentId,
+        subjectId: score.subjectId
+      });
+      if (String(score.id) === String(newId)) continue;
+      const { id, ...rest } = score;
+      creates.push({ type: "set", collectionName: "scores", docId: newId, data: { ...rest, classId: to } });
+      deletes.push({ type: "delete", collectionName: "scores", docId: id });
+    }
+
+    if (creates.length === 0) continue;
+
+    await SafeDatabase.batchWrite(creates); // 1) copy the marks under the new class
+    await SafeDatabase.batchWrite(deletes); // 2) only then drop the old copies
+    migrated += creates.length;
+  }
+
+  return { migrated };
+}

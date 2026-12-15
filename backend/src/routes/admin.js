@@ -10,8 +10,8 @@ import { createStudent, createStudentWithParent, listStudentsByClass, countStude
 import { createClass, listClasses, updateClass, getClassById, revokeFormTeacherStatus, assignFormClasses } from "../repos/classes.js";
 import { validateStudentPayload, validateStudentUpdatePayload, validateEmail } from "../validation.js";
 import { createSubject, listSubjects, getSubjectById, deleteSubject } from "../repos/subjects.js";
-import { createAssignment, deleteAssignmentsByTeacher } from "../repos/assignments.js";
-import { upsertNumericScore, listScoresForStudent } from "../repos/scores.js";
+import { createAssignment, deleteAssignmentsByTeacher, listAssignmentsByClass } from "../repos/assignments.js";
+import { upsertNumericScore, listScoresForStudent, migrateScoresToClass } from "../repos/scores.js";
 import { getGradingScale, setGradingScale, setTermMeta, getSchoolSettings, setSchoolSettings } from "../repos/config.js";
 import { setReleaseStatus } from "../repos/releases.js";
 import { publishResults, getPublish } from "../repos/publishes.js";
@@ -1333,6 +1333,24 @@ adminRouter.post(
       return upper;
     }
 
+    // A class name may carry a section/stream letter (e.g. "JSS 1A", "JSS 1 B").
+    // getCoreGrade() only recognises the grade, so peel the trailing letter off
+    // first, then classify the grade. This lets split classes promote to their
+    // own counterpart ("JSS 1A" -> "JSS 2A") instead of being ignored.
+    function parseGrade(name) {
+      const upper = String(name || "").trim().toUpperCase().replace(/\s+/g, " ");
+      if (!upper) return { core: "", suffix: "" };
+      const match = upper.match(/^(.*\d)\s*([A-Z])$/);
+      const base = match ? match[1] : upper;
+      const suffix = match ? match[2] : "";
+      return { core: getCoreGrade(base), suffix };
+    }
+
+    const gradeKey = (name) => {
+      const { core, suffix } = parseGrade(name);
+      return suffix ? `${core} ${suffix}` : core;
+    };
+
     const promotionMapByName = {
       "PRE-NURSERY": "NURSERY 1",
       "NURSERY 1": "NURSERY 2",
@@ -1350,19 +1368,32 @@ adminRouter.post(
       "SSS 2": "SSS 3"
     };
 
-    // Map each class by its core grade
+    // Map each class by its grade *including* its section letter, so "JSS 1A"
+    // and "JSS 1B" are kept as separate promotion targets and don't collide.
     const classesByGrade = {};
     classes.forEach(c => {
-      const core = getCoreGrade(c.name);
-      if (core) classesByGrade[core] = c;
+      const key = gradeKey(c.name);
+      if (key) classesByGrade[key] = c;
     });
 
     const nextClassIdMap = {};
     classes.forEach(c => {
-      const currentCore = getCoreGrade(c.name);
-      const nextCore = promotionMapByName[currentCore];
-      if (nextCore && classesByGrade[nextCore]) {
-        nextClassIdMap[c.id] = classesByGrade[nextCore].id;
+      const { core, suffix } = parseGrade(c.name);
+      const nextCore = promotionMapByName[core];
+      if (!nextCore) return;
+
+      // Prefer the matching section (JSS 1A -> JSS 2A), then the unsectioned
+      // next class (JSS 1A -> JSS 2), then a unique class of that grade.
+      let target = null;
+      if (suffix) target = classesByGrade[`${nextCore} ${suffix}`] || null;
+      if (!target) target = classesByGrade[nextCore] || null;
+      if (!target) {
+        const candidates = classes.filter(x => parseGrade(x.name).core === nextCore);
+        if (candidates.length === 1) target = candidates[0];
+      }
+
+      if (target && target.id !== c.id) {
+        nextClassIdMap[c.id] = target.id;
       }
     });
 
@@ -1565,6 +1596,127 @@ adminRouter.put(
       ...(formTeacherUsername !== undefined ? { formTeacherUsername: formTeacherUsername || null } : {})
     });
     return res.json(updated);
+  })
+);
+
+adminRouter.post(
+  "/classes/:classId/split",
+  asyncHandler(async (req, res) => {
+    // ADMIN: Split a class into two (e.g. "JSS 1" -> "JSS 1A" + "JSS 1B").
+    //
+    // The one hard requirement is that NO SCORE IS LOST. A score is tied to its
+    // class both by its document id and by the stored classId field, so moving a
+    // student to the new class without also moving their marks would make those
+    // marks disappear from the new class's broadsheet. We therefore migrate the
+    // scores too (copy-first, delete-after) via migrateScoresToClass.
+    const { classId } = req.params;
+    const { sourceName, newClassName, studentIds } = req.body || {};
+
+    const sourceClass = await getClassById(classId);
+    if (!sourceClass) return res.status(404).json({ error: "Class not found" });
+
+    const trimmedNewName = String(newClassName || "").trim();
+    if (!trimmedNewName) return res.status(400).json({ error: "New class name is required" });
+
+    const allClasses = await listClasses();
+    const nameTaken = allClasses.some(
+      (c) => c.id !== classId && String(c.name || "").trim().toLowerCase() === trimmedNewName.toLowerCase()
+    );
+    if (nameTaken) {
+      return res.status(409).json({ error: `A class named "${trimmedNewName}" already exists` });
+    }
+
+    // Only students who currently belong to the source class may be moved.
+    const sourceStudents = await listStudentsByClass(classId);
+    const sourceStudentIds = new Set(sourceStudents.map((s) => String(s.studentId || "").trim().toLowerCase()));
+    const requestedIds = [
+      ...new Set((Array.isArray(studentIds) ? studentIds : []).map((id) => String(id || "").trim()).filter(Boolean))
+    ];
+    const movableIds = requestedIds.filter((id) => sourceStudentIds.has(id.toLowerCase()));
+    const skipped = requestedIds.length - movableIds.length;
+
+    // 1) Create the sibling class, mirroring the source configuration.
+    const derivedAssessmentType =
+      sourceClass.assessmentType ||
+      (String(sourceClass.level || "").toLowerCase().includes("nursery") ? "TRAIT" : "NUMERIC");
+    const newClass = await createClass({
+      name: trimmedNewName,
+      level: sourceClass.level,
+      track: sourceClass.track || null,
+      assessmentType: derivedAssessmentType,
+      formTeacherUsername: null,
+      subjectIds: Array.isArray(sourceClass.subjectIds) ? [...sourceClass.subjectIds] : []
+    });
+    const newClassId = newClass.id || newClass._id;
+
+    // 2) Carry the students' scores across BEFORE touching the roster, so the
+    //    no-loss guarantee holds even if a later step fails.
+    const { migrated } = await migrateScoresToClass({
+      studentIds: movableIds,
+      fromClassId: classId,
+      toClassId: newClassId
+    });
+
+    // 3) Move the students into the new class.
+    const studentOps = movableIds.map((studentId) => ({
+      type: "update",
+      collectionName: "students",
+      docId: studentId.toLowerCase(),
+      data: { classId: newClassId }
+    }));
+    for (let i = 0; i < studentOps.length; i += 50) {
+      await SafeDatabase.batchWrite(studentOps.slice(i, i + 50));
+    }
+
+    // 4) Duplicate the subject-teacher assignments so the new class stays staffed
+    //    (without this, subject teachers could no longer enter scores for it).
+    const sourceAssignments = await listAssignmentsByClass(classId);
+    const seenTriplets = new Set();
+    const assignmentOps = [];
+    for (const a of sourceAssignments) {
+      const key = `${String(a.teacherUsername || "").toLowerCase()}|${a.subjectId}`;
+      if (seenTriplets.has(key)) continue;
+      seenTriplets.add(key);
+      assignmentOps.push(createAssignment({
+        teacherUsername: a.teacherUsername,
+        classId: newClassId,
+        subjectId: a.subjectId
+      }));
+    }
+    await Promise.all(assignmentOps);
+
+    // 5) Optionally rename the source class (e.g. "JSS 1" -> "JSS 1A").
+    const trimmedSourceName = String(sourceName || "").trim();
+    let renamed = false;
+    if (trimmedSourceName && trimmedSourceName.toLowerCase() !== String(sourceClass.name || "").trim().toLowerCase()) {
+      const renameTaken = allClasses.some(
+        (c) => c.id !== classId && String(c.name || "").trim().toLowerCase() === trimmedSourceName.toLowerCase()
+      );
+      if (renameTaken) {
+        return res.json({
+          success: true,
+          warning: `Students were moved, but the source class could not be renamed: a class named "${trimmedSourceName}" already exists.`,
+          sourceClass: { id: classId, name: sourceClass.name },
+          newClass: { id: newClassId, name: trimmedNewName },
+          movedStudents: movableIds.length,
+          migratedScores: migrated,
+          copiedAssignments: assignmentOps.length,
+          skipped
+        });
+      }
+      await updateClass(classId, { name: trimmedSourceName });
+      renamed = true;
+    }
+
+    return res.json({
+      success: true,
+      sourceClass: { id: classId, name: renamed ? trimmedSourceName : sourceClass.name },
+      newClass: { id: newClassId, name: trimmedNewName },
+      movedStudents: movableIds.length,
+      migratedScores: migrated,
+      copiedAssignments: assignmentOps.length,
+      skipped
+    });
   })
 );
 

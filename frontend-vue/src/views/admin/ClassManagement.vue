@@ -9,7 +9,8 @@ import {
   Search,
   Sparkles,
   BookOpen,
-  TrendingUp
+  TrendingUp,
+  Scissors
 } from 'lucide-vue-next'
 import api from '../../services/api'
 import SubjectManagementModal from '../../components/SubjectManagementModal.vue'
@@ -28,6 +29,15 @@ const studentsLoading = ref(false)
 const studentsError = ref('')
 const showConfigModal = ref(false)
 const editingClass = ref<any>(null)
+
+const showSplitModal = ref(false)
+const splitTarget = ref<any>(null)
+const splitSourceName = ref('')
+const splitNewName = ref('')
+const splitStudents = ref<any[]>([])
+const splitSelected = ref<string[]>([])
+const splitLoading = ref(false)
+const splitStudentsLoading = ref(false)
 
 const handlePromoteStudents = async () => {
   if (!confirm('⚡ Are you sure you want to promote ALL students to their next respective class? (e.g. Primary 1 -> Primary 2, JSS 1 -> JSS 2, SSS 1 -> SSS 2, etc.)')) {
@@ -124,6 +134,86 @@ const handleAddClass = async () => {
     await fetchClasses()
   } catch (err) {
     console.error('Error adding class:', err)
+  }
+}
+
+// Split a class into two sections (e.g. JSS 1 -> JSS 1A + JSS 1B). The backend
+// also migrates each moved student's scores so no marks are lost.
+function sectionParts(name: string) {
+  const trimmed = String(name || '').trim()
+  const m = trimmed.match(/^(.*\d)\s*([A-Za-z])$/)
+  if (m) return { base: m[1].trim(), suffix: m[2].toUpperCase() }
+  return { base: trimmed, suffix: '' }
+}
+
+const nextSection = (s: string) => String.fromCharCode(s.charCodeAt(0) + 1)
+
+const openSplit = async (cls: any) => {
+  splitTarget.value = cls
+  const { base, suffix } = sectionParts(cls.name)
+  if (suffix) {
+    splitSourceName.value = `${base}${suffix}`
+    splitNewName.value = `${base}${nextSection(suffix)}`
+  } else {
+    splitSourceName.value = `${base}A`
+    splitNewName.value = `${base}B`
+  }
+  splitSelected.value = []
+  splitStudents.value = []
+  showSplitModal.value = true
+  splitStudentsLoading.value = true
+  try {
+    const { data } = await api.get(`/api/admin/classes/${cls.id}/students`)
+    splitStudents.value = data.students || []
+  } catch (err) {
+    console.error('Error fetching students for split:', err)
+  } finally {
+    splitStudentsLoading.value = false
+  }
+}
+
+const toggleSplitStudent = (id: string) => {
+  const i = splitSelected.value.indexOf(id)
+  if (i >= 0) splitSelected.value.splice(i, 1)
+  else splitSelected.value.push(id)
+}
+
+const selectAllSplit = () => {
+  splitSelected.value = splitStudents.value.map((s) => s.studentId)
+}
+const clearSplitSelection = () => {
+  splitSelected.value = []
+}
+
+const handleSplitClass = async () => {
+  if (!splitTarget.value) return
+  if (!splitNewName.value.trim()) {
+    alert('Please enter a name for the new class.')
+    return
+  }
+  if (!splitSourceName.value.trim()) {
+    alert('Please enter a name for the original class.')
+    return
+  }
+  splitLoading.value = true
+  try {
+    const { data } = await api.post(`/api/admin/classes/${splitTarget.value.id}/split`, {
+      sourceName: splitSourceName.value.trim(),
+      newClassName: splitNewName.value.trim(),
+      studentIds: [...splitSelected.value]
+    })
+    showSplitModal.value = false
+    const warn = data.warning ? `\n\n⚠ ${data.warning}` : ''
+    alert(
+      `✓ Split complete: "${data.sourceClass.name}" and "${data.newClass.name}".\n` +
+      `Moved ${data.movedStudents} student(s) and migrated ${data.migratedScores} score record(s) — no scores were lost.${warn}`
+    )
+    await fetchClasses()
+  } catch (err: any) {
+    console.error('Error splitting class:', err)
+    alert(`❌ Failed to split class: ${err.response?.data?.error || err.message}`)
+  } finally {
+    splitLoading.value = false
   }
 }
 
@@ -259,6 +349,14 @@ onMounted(fetchClasses)
               View Students
             </button>
           </div>
+
+          <button
+            @click="openSplit(cls)"
+            class="mt-3 w-full chalkboard-btn text-[10px] justify-center text-sky-300 border-sky-500/30 hover:bg-sky-950/40"
+          >
+            <Scissors class="w-3 h-3" />
+            Split into two classes
+          </button>
         </div>
       </template>
     </section>
@@ -382,6 +480,81 @@ onMounted(fetchClasses)
             </div>
 
             <button @click="showConfigModal = false" class="chalkboard-btn w-full justify-center">Done</button>
+          </div>
+        </div>
+      </div>
+    </transition>
+
+    <transition name="fade">
+      <div v-if="showSplitModal" class="fixed inset-0 z-[115] flex items-start justify-center px-4 pb-8 pt-20 sm:items-center sm:p-6">
+        <div class="absolute inset-0 bg-[#1B2A4A]/80 backdrop-blur-sm" @click="showSplitModal = false"></div>
+        <div class="parchment-card relative z-10 w-full max-w-2xl p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p class="text-[10px] uppercase tracking-[0.35em] text-[#C9A84C]/50 font-bold">Split class</p>
+              <h2 class="academic-heading text-2xl text-[#FAFAF7] mt-1">{{ splitTarget?.name }}</h2>
+            </div>
+            <button @click="showSplitModal = false" class="chalkboard-btn text-[10px]">Close</button>
+          </div>
+
+          <div class="mt-6 rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-4 text-xs text-[#F5F0E8]/60">
+            Splitting creates a second class and moves the students you select into it.
+            Every score already recorded for those students is carried across automatically — no marks are lost.
+          </div>
+
+          <div class="mt-6 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label class="text-xs font-bold text-[#C9A84C]/70 block mb-2 uppercase tracking-wider">Original class name</label>
+              <input v-model="splitSourceName" class="academic-input" placeholder="e.g. JSS 1A" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-[#C9A84C]/70 block mb-2 uppercase tracking-wider">New class name</label>
+              <input v-model="splitNewName" class="academic-input" placeholder="e.g. JSS 1B" />
+            </div>
+          </div>
+
+          <div class="mt-6 flex items-center justify-between gap-3">
+            <p class="text-xs font-bold text-[#C9A84C]/70 uppercase tracking-wider">
+              Move students
+              <span class="ml-2 normal-case font-normal text-[#F5F0E8]/50">{{ splitSelected.length }} selected</span>
+            </p>
+            <div class="flex gap-2">
+              <button @click="selectAllSplit" class="chalkboard-btn text-[10px]">Select all</button>
+              <button @click="clearSplitSelection" class="chalkboard-btn text-[10px]">Clear</button>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <div v-if="splitStudentsLoading" class="flex min-h-[160px] items-center justify-center">
+              <Loader2 class="w-8 h-8 text-[#C9A84C]/50 animate-spin" />
+            </div>
+            <div v-else-if="splitStudents.length === 0" class="rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-6 text-center text-[#F5F0E8]/50 text-sm">
+              This class has no students to move.
+            </div>
+            <ul v-else class="max-h-72 overflow-y-auto grid gap-2 pr-1">
+              <li
+                v-for="s in splitStudents"
+                :key="s.studentId"
+                class="cursor-pointer rounded-xl border border-[#C9A84C]/10 bg-[#1B2A4A]/60 p-3 flex items-center gap-3 transition-colors"
+                :class="{ 'border-[#C9A84C]/50 bg-[#C9A84C]/10': splitSelected.includes(s.studentId) }"
+                @click="toggleSplitStudent(s.studentId)"
+              >
+                <input type="checkbox" :checked="splitSelected.includes(s.studentId)" class="pointer-events-none h-4 w-4 accent-[#C9A84C]" />
+                <div class="min-w-0">
+                  <p class="font-bold text-[#FAFAF7] truncate">{{ s.lastName }} {{ s.firstName }}</p>
+                  <p class="text-xs text-[#F5F0E8]/50 mt-0.5">{{ s.studentId }}</p>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <div class="flex flex-col gap-3 pt-6 sm:flex-row">
+            <button @click="showSplitModal = false" class="chalkboard-btn flex-1">Cancel</button>
+            <button @click="handleSplitClass" :disabled="splitLoading" class="chalkboard-btn chalkboard-btn-gold flex-[2] justify-center">
+              <Loader2 v-if="splitLoading" class="w-4 h-4 animate-spin" />
+              <Scissors v-else class="w-4 h-4" />
+              <span>{{ splitLoading ? 'Splitting...' : 'Split class' }}</span>
+            </button>
           </div>
         </div>
       </div>
