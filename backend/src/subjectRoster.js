@@ -34,6 +34,13 @@ export function studentOffersSubject(student, cls, subject, subjectIds = [String
   const level = normalizeLevel(cls?.level || cls?.name);
 
   if (level === "SSS") {
+    // Once the admin has assigned a student's subjects explicitly, only the
+    // selected ones are offered — nothing is auto-added from the arm/stream, so
+    // any arm's subjects can be assigned regardless of the stream. Legacy records
+    // without a selection keep the historical core/track behaviour so scores
+    // already entered stay reachable until subjects are assigned.
+    if (realSelectedIds.length > 0) return false;
+
     if (subjectNames.some((name) => CORE_SSS_SUBJECTS.has(name))) return true;
 
     const configuredTrack = normalizeName(subject?.track);

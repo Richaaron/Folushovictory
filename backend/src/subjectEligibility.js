@@ -121,6 +121,15 @@ export function isStudentEligibleForSubject(student, subject, cls) {
   }
 
   // SSS Level logic
+  // The admin assigns each SSS student's subjects explicitly, so once a real
+  // selection exists ONLY the selected subjects are offered — nothing is
+  // auto-added from the student's arm/stream. This lets an admin assign any
+  // arm's subjects irrespective of the stream. Legacy records with no explicit
+  // selection keep the historical arm/core behaviour so already-entered results
+  // stay visible until the admin assigns subjects.
+  const hasExplicitSelection = realSelectedIds.length > 0;
+  if (hasExplicitSelection) return false;
+
   const category = getSubjectCategory(subject, 'SSS');
 
   // General Core is offered by all SSS students

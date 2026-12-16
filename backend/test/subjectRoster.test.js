@@ -62,3 +62,17 @@ test("excludes every subject when the no-subjects sentinel is set", () => {
   const math = { id: "math-id", name: "Mathematics" };
   assert.equal(studentOffersSubject({ subjectIds: ["__none__"], stream: "Science" }, cls, math), false);
 });
+
+test("only offers the assigned subjects once an SSS student has a selection", () => {
+  const physics = { id: "physics-id", name: "Physics", track: "Science" };
+  const math = { id: "math-id", name: "Mathematics" };
+  const student = { subjectIds: ["gov-id"], stream: "Science" };
+  // The assigned (Art) subject is offered despite the Science stream...
+  assert.equal(
+    studentOffersSubject(student, scienceClass, { id: "gov-id", name: "Government", track: "Art" }),
+    true
+  );
+  // ...while unselected arm/core subjects are not auto-added.
+  assert.equal(studentOffersSubject(student, scienceClass, physics), false);
+  assert.equal(studentOffersSubject(student, scienceClass, math), false);
+});

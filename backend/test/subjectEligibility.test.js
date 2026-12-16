@@ -50,3 +50,14 @@ test("ignores the no-subjects sentinel once a real subject is chosen", () => {
     true
   );
 });
+
+test("honours the assigned subjects of any arm once an SSS student has a selection", () => {
+  const government = { id: "gov-id", name: "Government", level: "SSS", track: "Art" };
+  const math = { id: "math-id", name: "Mathematics", level: "SSS" };
+  const student = { subjectIds: ["gov-id"], stream: "Science" };
+  // An Art subject assigned to a "Science" stream student is offered...
+  assert.equal(isStudentEligibleForSubject(student, government, sssClass), true);
+  // ...and no unselected arm/general-core subject is auto-added.
+  assert.equal(isStudentEligibleForSubject(student, agric, sssClass), false);
+  assert.equal(isStudentEligibleForSubject(student, math, sssClass), false);
+});
