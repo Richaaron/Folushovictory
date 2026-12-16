@@ -148,8 +148,7 @@ const safeFilePart = (value: any) => {
 }
 
 // The grade bands (A/B/C/P/F) come from the config-driven grading scale.
-// Resolve the band for an average, then treat any band whose remark is not
-// "Fail" as a pass so the Result column always follows the current scale.
+// Resolve the band (letter + remark) for a student's overall average.
 const gradeForAverage = (average: any) => {
   const grades = Array.isArray(broadsheet.value?.scale?.grades) ? broadsheet.value.scale.grades : []
   const total = Number(average || 0)
@@ -163,11 +162,31 @@ const gradeForAverage = (average: any) => {
   return { letter: '', remark: '' }
 }
 
-const resultForAverage = (average: any) => {
-  const { remark } = gradeForAverage(average)
-  if (remark) return /fail/i.test(remark) ? 'FAIL' : 'PASS'
-  // Fallback when no grading scale is configured (Pass mark = 40).
-  return Number(average) >= 40 ? 'PASS' : 'FAIL'
+const getPositionSuffix = (position: any) => {
+  const pos = Number(position)
+  if (!Number.isFinite(pos) || pos <= 0) return '-'
+  const tens = pos % 100
+  if (tens >= 11 && tens <= 13) return `${pos}th`
+  if (pos % 10 === 1) return `${pos}st`
+  if (pos % 10 === 2) return `${pos}nd`
+  if (pos % 10 === 3) return `${pos}rd`
+  return `${pos}th`
+}
+
+// Overall summary column: SSS is grade-based, while Nursery/Primary/JSS are
+// position-based (matching the report card's position/grade switch).
+const overallResult = (student: any) => {
+  if (isSSS.value) return gradeForAverage(student.average).letter || '-'
+  return getPositionSuffix(student.position)
+}
+
+const overallResultClass = (student: any) => {
+  if (isSSS.value) {
+    return gradeForAverage(student.average).letter === 'F'
+      ? 'bg-red-100 text-red-900 border border-red-300'
+      : 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+  }
+  return 'bg-sky-100 text-sky-900 border border-sky-300'
 }
 
 const handleExportExcel = () => {
@@ -201,7 +220,7 @@ const handleExportExcel = () => {
           ? '<th>Rating</th>'
           : '<th>1st CA</th><th>2nd CA</th><th>Exam</th><th>Total</th><th>Grade/Pos</th>'
       )).join('')}
-      ${isTrait ? '' : '<th>Total</th><th>Average</th><th>Position</th><th>Result</th>'}
+      ${isTrait ? '' : '<th>Total</th><th>Average</th><th>Position</th><th>Overall</th>'}
     </tr>
   `
 
@@ -233,7 +252,7 @@ const handleExportExcel = () => {
         <td>${escapeExcelCell(student.total)}</td>
         <td>${escapeExcelCell(student.average)}%</td>
         <td>${escapeExcelCell(student.position)}</td>
-        <td>${escapeExcelCell(resultForAverage(student.average))}</td>
+        <td>${escapeExcelCell(overallResult(student))}</td>
       `
 
     return `
@@ -490,7 +509,7 @@ watch([selectedClassId, selectedSession, selectedTerm], () => {
                 <th class="px-2 py-2 border-b-2 border-r border-sky-700 text-[9px] font-black text-white text-center bg-sky-950">TOT</th>
                 <th class="px-2 py-2 border-b-2 border-r border-sky-700 text-[9px] font-black text-amber-300 text-center bg-sky-950">AVG</th>
                 <th class="px-2 py-2 border-b-2 border-r border-sky-700 text-[9px] font-black text-white text-center bg-sky-950">POS</th>
-                <th class="px-2 py-2 border-b-2 border-sky-700 text-[9px] font-black text-white text-center bg-sky-950">RES</th>
+                <th class="px-2 py-2 border-b-2 border-sky-700 text-[9px] font-black text-white text-center bg-sky-950">Overall</th>
               </tr>
             </thead>
 
@@ -568,9 +587,9 @@ watch([selectedClassId, selectedSession, selectedTerm], () => {
                 <td class="px-2 py-3.5 text-center">
                   <span 
                     class="text-[9px] font-black px-2 py-1 rounded-md uppercase tracking-wider" 
-                    :class="resultForAverage(student.average) === 'FAIL' ? 'bg-red-100 text-red-900 border border-red-300' : 'bg-emerald-100 text-emerald-900 border border-emerald-300'"
+                    :class="overallResultClass(student)"
                   >
-                    {{ resultForAverage(student.average) }}
+                    {{ overallResult(student) }}
                   </span>
                 </td>
               </tr>

@@ -96,19 +96,18 @@ export function numericBroadsheet({ students, subjects, scoresByKey, scale, leve
       if (isNursery && total > 0) {
         // Scale thresholds to the subject's maxScore
         const pct = (total / subjectMaxScore) * 100;
-        if (pct >= 80) automatedComment = "Outstanding! Keep up the excellent work.";
-        else if (pct >= 70) automatedComment = "Very good effort. Continue to do great!";
-        else if (pct >= 60) automatedComment = "Good performance. Keep trying harder.";
-        else if (pct >= 50) automatedComment = "Fair effort. Needs more practice and attention.";
-        else if (pct >= 40) automatedComment = "Needs improvement. Encourage more engagement.";
-        else automatedComment = "Requires close attention and support.";
+        if (pct >= 75) automatedComment = "Outstanding! Keep up the excellent work.";
+        else if (pct >= 65) automatedComment = "Very good effort. Continue to do great!";
+        else if (pct >= 55) automatedComment = "Good performance. Keep it up!";
+        else if (pct >= 45) automatedComment = "Fair effort. A little more practice will help.";
+        else automatedComment = "Encouraging progress. More practice and support will help.";
       } else if (!isSecondary && !isNursery && total > 0) {
         if (total >= 80) automatedComment = "Outstanding performance, keep it up!";
         else if (total >= 70) automatedComment = "Excellent result, very impressive.";
-        else if (total >= 60) automatedComment = "Very good performance, good job.";
-        else if (total >= 50) automatedComment = "Good result, can be better.";
-        else if (total >= 40) automatedComment = "Fair performance, needs improvement.";
-        else automatedComment = "Poor performance, requires urgent attention.";
+        else if (total >= 60) automatedComment = "Very good performance, well done.";
+        else if (total >= 50) automatedComment = "Good result. A little more effort will push it higher.";
+        else if (total >= 40) automatedComment = "Fair performance. Steady practice will bring improvement.";
+        else automatedComment = "Encouraging effort. With more practice and support, progress will come.";
       }
 
       return {
@@ -244,77 +243,66 @@ export function generatedPerformanceRemarks(result, level) {
   }
 
   if (isNursery) {
-    if (average >= 80) return {
+    if (average >= 75) return {
       teacherRemark: "An outstanding performance! This child is doing wonderfully and shows excellent understanding.",
       principalRemark: "A brilliant result. This young learner is highly commended for excellent academic performance."
     };
-    if (average >= 70) return {
-      teacherRemark: "A very good performance. This child is making great progress and should keep up the great work!",
+    if (average >= 65) return {
+      teacherRemark: "A very good performance. This child is making great progress and should keep up the lovely work!",
       principalRemark: "A commendable result. The child is encouraged to keep up the great effort."
     };
-    if (average >= 60) return {
-      teacherRemark: "A good performance. This child is doing well and can improve even further with consistent effort.",
-      principalRemark: "A good result. More consistent practice and engagement will help this child excel."
+    if (average >= 55) return {
+      teacherRemark: "A good performance. This child is doing well and will improve even further with consistent effort.",
+      principalRemark: "A good result. A little more practice and engagement will help this child excel."
     };
-    if (average >= 50) return {
-      teacherRemark: "A fair performance. This child needs more attention, practice, and encouragement at home.",
-      principalRemark: "A satisfactory result. The child is advised to spend more time practicing and learning."
-    };
-    if (average >= 40) return {
-      teacherRemark: "Below expectation. More dedicated engagement, guided practice, and parental support is encouraged.",
-      principalRemark: "The child requires closer guidance and support to improve academic performance."
+    if (average >= 45) return {
+      teacherRemark: "A fair performance. This child will benefit from a little more practice and encouragement at home.",
+      principalRemark: "A satisfactory result. The child is encouraged to spend a little more time practicing."
     };
     return {
-      teacherRemark: "This child needs urgent support. Please work closely with the teacher to provide extra help and encouragement.",
-      principalRemark: "Urgent academic support is required. The child will benefit greatly from close guidance and parental involvement."
-    };
-  }
-
-  if (average >= 90) {
-    return {
-      teacherRemark: "An outstanding performance. The student has shown excellent mastery and should keep up this exceptional standard.",
-      principalRemark: "A distinguished result. The student is highly commended for excellent academic performance."
+      teacherRemark: "This child is developing steadily. With encouragement and practice at home, continued growth is expected.",
+      principalRemark: "The child will benefit from gentle guidance and support both at school and at home."
     };
   }
 
   if (average >= 80) {
     return {
-      teacherRemark: "An excellent result. The student is focused, consistent, and should maintain this impressive performance.",
-      principalRemark: "A very commendable performance. The student should continue with the same level of commitment."
+      teacherRemark: "An outstanding performance! The student has shown excellent mastery and should be proud of this result.",
+      principalRemark: "A distinguished result. This student is highly commended for excellent academic performance."
     };
   }
 
   if (average >= 70) {
     return {
-      teacherRemark: "A very good performance. The student has done well and can achieve even more with steady effort.",
-      principalRemark: "A strong result. The student is encouraged to work harder for greater excellence."
+      teacherRemark: "An excellent result. The student is focused and consistent — keep up this impressive work.",
+      principalRemark: "A very commendable performance. The student should continue with the same commitment."
     };
   }
 
   if (average >= 60) {
     return {
-      teacherRemark: "A good performance. The student should pay closer attention to weaker subjects and keep improving.",
-      principalRemark: "A good result. More consistent study will help the student reach a higher standard."
+      teacherRemark: "A very good performance. The student is doing well and can achieve even more with steady effort.",
+      principalRemark: "A strong result. The student is encouraged to keep building on this good progress."
     };
   }
 
   if (average >= 50) {
     return {
-      teacherRemark: "A fair performance. The student needs more concentration, regular practice, and closer supervision.",
-      principalRemark: "A satisfactory result, but there is clear room for improvement through greater effort."
+      teacherRemark: "A good result. With a little more attention to weaker areas, the student will improve further.",
+      principalRemark: "A fair result. More consistent study will help the student reach a higher standard."
     };
   }
 
   if (average >= 40) {
     return {
-      teacherRemark: "Performance is below expectation. The student should revise regularly and seek help in difficult subjects.",
-      principalRemark: "The student is advised to improve study habits and work closely with teachers for better results."
+      teacherRemark: "A fair performance. More regular practice and closer attention in class will help the student progress.",
+      principalRemark: "The student is making steady effort and is encouraged to keep working for further improvement."
     };
   }
 
   return {
-    teacherRemark: "Performance requires urgent improvement. The student needs serious attention, guided study, and consistent practice.",
-    principalRemark: "This result calls for urgent academic support. The student should be closely guided for improvement."
+    teacherRemark: "The student is encouraged to keep working hard. With consistent practice and support, there is good room to improve.",
+    principalRemark: "With continued guidance and regular study, the student can make good progress."
   };
 }
 
