@@ -106,7 +106,15 @@ class StudentReportFragment : Fragment(R.layout.fragment_student_report) {
         textStudentClass.text = className
         textReportSession.text = "${report.session.orEmpty()} ${report.term.orEmpty()}"
         textAverage.text = report.result?.average?.let { String.format("%.1f%%", it) } ?: "N/A"
-        textPosition.text = report.result?.position?.toString() ?: "N/A"
+        // Only Primary and Junior Secondary report cards use Position. Nursery,
+        // Pre-Nursery and Senior Secondary (SSS) report cards use Grade.
+        val classLabel = "${classInfo?.level.orEmpty()} ${classInfo?.name.orEmpty()}".uppercase()
+        val usesPosition = classLabel.contains("PRIMARY") || classLabel.contains("PRY") || classLabel.contains("JSS")
+        textPosition.text = if (usesPosition) {
+            report.result?.position?.toString() ?: "N/A"
+        } else {
+            report.result?.overallGrade ?: "N/A"
+        }
         textStatus.text = if (report.released == true) "Released" else "Not Released"
 
         val subjects = report.result?.perSubject.orEmpty()

@@ -216,11 +216,10 @@ const isNurseryClass = computed(() => {
   return classLabel.includes('NURSERY') || classLabel.includes('PRE-NUR')
 })
 const positionBasedClass = computed(() => {
+  // Only Primary and Junior Secondary report cards use Position. Nursery,
+  // Pre-Nursery and Senior Secondary (SSS) report cards use Grade.
   const classLabel = `${data.value?.class?.level || ''} ${data.value?.class?.name || ''}`.toUpperCase()
-  if (classLabel.includes('SSS') || classLabel.includes('PRE-NURSERY') || classLabel.includes('PRE NURSERY') || classLabel.includes('PRE_NURSERY')) {
-    return false
-  }
-  return classLabel.includes('NURSERY') || classLabel.includes('PRIMARY') || classLabel.includes('PRY') || classLabel.includes('JSS')
+  return classLabel.includes('PRIMARY') || classLabel.includes('PRY') || classLabel.includes('JSS')
 })
 const overallGrade = computed(() => {
   if (data.value?.result?.overallGrade) return data.value.result.overallGrade
