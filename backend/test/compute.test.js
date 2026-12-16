@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { numericBroadsheet, traitSheet } from "../src/compute.js";
+import { numericBroadsheet, traitSheet, gradeForTotal } from "../src/compute.js";
 
 const level = "SSS";
 const subjects = [
@@ -137,4 +137,30 @@ test("trait sheet keeps showing rated subjects for legacy records without a sele
   const scoresByKey = new Map([["s1_crs-id", { rating: "Excellent" }]]);
   const sheet = traitSheet({ students, subjects: traitSubjects, scoresByKey, level: "Nursery" });
   assert.equal(sheet.students[0].perSubject.some((p) => p.subjectId === "crs-id"), true);
+});
+
+const bandScale = {
+  grades: [
+    { min: 0, max: 39, letter: "F", remark: "Fail" },
+    { min: 40, max: 49, letter: "P", remark: "Pass" },
+    { min: 50, max: 59, letter: "C", remark: "Credit" },
+    { min: 60, max: 69, letter: "B", remark: "Good" },
+    { min: 70, max: 100, letter: "A", remark: "Excellent" }
+  ]
+};
+
+test("maps a fractional average that falls between two integer bands to a grade", () => {
+  // 39.4 sits above F's max (39) and below P's min (40); it must still resolve to F.
+  assert.equal(gradeForTotal(39.4, bandScale).letter, "F");
+  // 59.53 sits above C's max (59) and below B's min (60); it must resolve to C.
+  assert.equal(gradeForTotal(59.53, bandScale).letter, "C");
+  assert.equal(gradeForTotal(49.99, bandScale).letter, "P");
+});
+
+test("resolves every band boundary to a grade", () => {
+  assert.equal(gradeForTotal(0, bandScale).letter, "F");
+  assert.equal(gradeForTotal(39, bandScale).letter, "F");
+  assert.equal(gradeForTotal(40, bandScale).letter, "P");
+  assert.equal(gradeForTotal(60, bandScale).letter, "B");
+  assert.equal(gradeForTotal(100, bandScale).letter, "A");
 });

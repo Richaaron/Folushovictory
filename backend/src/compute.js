@@ -3,14 +3,26 @@ import { normalizeLevel } from "./subjectAliases.js";
 
 export function gradeForTotal(total, scale) {
   const grades = Array.isArray(scale?.grades) ? scale.grades : [];
-  for (const g of grades) {
-    const min = Number(g.min);
-    const max = Number(g.max);
-    if (Number.isFinite(min) && Number.isFinite(max) && total >= min && total <= max) {
-      return { letter: String(g.letter || ""), remark: String(g.remark || "") };
-    }
+  const value = Number(total);
+  if (!Number.isFinite(value)) return { letter: "", remark: "" };
+  // Bands are contiguous integer ranges (e.g. 0-39 F, 40-49 P), so a fractional
+  // average like 39.4 or 59.53 does not land inside any band and would resolve to
+  // an empty grade. Pick the band with the highest `min` the value reaches so
+  // every score maps to a grade instead of falling through the gaps.
+  const ordered = grades
+    .map((g) => ({
+      letter: String(g.letter || ""),
+      remark: String(g.remark || ""),
+      min: Number(g.min),
+    }))
+    .filter((g) => Number.isFinite(g.min))
+    .sort((a, b) => a.min - b.min);
+  let match = null;
+  for (const g of ordered) {
+    if (value >= g.min) match = g;
+    else break;
   }
-  return { letter: "", remark: "" };
+  return match ? { letter: match.letter, remark: match.remark } : { letter: "", remark: "" };
 }
 
 export function computePositions(items) {

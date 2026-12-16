@@ -149,17 +149,23 @@ const safeFilePart = (value: any) => {
 
 // The grade bands (A/B/C/P/F) come from the config-driven grading scale.
 // Resolve the band (letter + remark) for a student's overall average.
+// Bands are contiguous integer ranges (e.g. 0-39 F, 40-49 P), so a fractional
+// average like 39.4 or 59.53 fits inside no band and would resolve to "-".
+// Pick the band with the highest `min` the value reaches so every average maps
+// to a grade instead of falling through the gaps between bands.
 const gradeForAverage = (average: any) => {
   const grades = Array.isArray(broadsheet.value?.scale?.grades) ? broadsheet.value.scale.grades : []
   const total = Number(average || 0)
-  for (const g of grades) {
-    const min = Number(g.min)
-    const max = Number(g.max)
-    if (Number.isFinite(min) && Number.isFinite(max) && total >= min && total <= max) {
-      return { letter: String(g.letter || ''), remark: String(g.remark || '') }
-    }
+  const ordered = grades
+    .map((g: any) => ({ letter: String(g.letter || ''), remark: String(g.remark || ''), min: Number(g.min) }))
+    .filter((g: any) => Number.isFinite(g.min))
+    .sort((a: any, b: any) => a.min - b.min)
+  let match: any = null
+  for (const g of ordered) {
+    if (total >= g.min) match = g
+    else break
   }
-  return { letter: '', remark: '' }
+  return match ? { letter: match.letter, remark: match.remark } : { letter: '', remark: '' }
 }
 
 const getPositionSuffix = (position: any) => {
