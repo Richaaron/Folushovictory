@@ -27,6 +27,15 @@ const data = ref<any>(null)
 const loading = ref(true)
 const error = ref('')
 const previewMode = computed(() => String(route.query.preview || '').toLowerCase() === 'true')
+// Signal for form teachers: subjects whose teachers have not entered scores yet.
+const pendingSubjectsSignal = computed(() => {
+  if (!previewMode.value) return ''
+  const pending = data.value?.resultEntry?.pendingSubjects || []
+  if (!pending.length) return ''
+  const names = pending.map((s: any) => s.subjectName).slice(0, 4).join(', ')
+  const extra = pending.length > 4 ? ` and ${pending.length - 4} more` : ''
+  return `${pending.length} subject${pending.length === 1 ? '' : 's'} yet to enter scores${names ? `: ${names}${extra}` : ''}.`
+})
 
 const collectStyles = () => {
   let css = Array.from(document.querySelectorAll('style'))
@@ -90,7 +99,7 @@ html, body { margin: 0 !important; padding: 0 !important; background: #fff !impo
   break-inside: avoid !important;
 }
 /* Hide decorative sections to guarantee a single-page report */
-.preview-banner, .cumulative-section, .performance-summary,
+.preview-banner, .pending-scores-banner, .cumulative-section, .performance-summary,
 .watermark-logo, .school-contact, .report-footer {
   display: none !important;
 }
@@ -339,6 +348,11 @@ onMounted(fetchData)
       <!-- Preview Banner -->
       <div v-if="previewMode" class="preview-banner">
         <strong>Preview Mode:</strong> This report is not released yet, but you are viewing it as a teacher preview.
+      </div>
+
+      <!-- Pending-scores signal (form teacher only) -->
+      <div v-if="pendingSubjectsSignal" class="pending-scores-banner">
+        <strong>Incomplete results:</strong> {{ pendingSubjectsSignal }} You can still print, but these subjects may appear blank.
       </div>
 
       <!-- Student Info -->
@@ -720,6 +734,18 @@ onMounted(fetchData)
   border-radius: 12px;
   border: 2px solid #fbbf24;
   background: linear-gradient(135deg, rgba(251, 191, 36, 0.1), rgba(251, 191, 36, 0.05));
+  font-size: 13px;
+  font-weight: 600;
+  color: #92400e;
+}
+
+/* Pending-scores signal for form teachers */
+.pending-scores-banner {
+  margin: 12px 38px 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 2px solid #f59e0b;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(245, 158, 11, 0.06));
   font-size: 13px;
   font-weight: 600;
   color: #92400e;
@@ -1437,6 +1463,7 @@ td {
 
   /* Hide less-critical sections to force single-page output */
   .preview-banner,
+  .pending-scores-banner,
   .cumulative-section,
   .performance-summary,
   .watermark-logo,

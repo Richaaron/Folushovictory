@@ -48,33 +48,6 @@ async function canAccessClassReports(req, cls) {
   return cls.formTeacherUsername === req.user.username;
 }
 
-/**
- * Printing barrier: only a class's form teacher is blocked from generating
- * report cards until every subject teacher has entered all of their results.
- * Admins, parents and students are never blocked. Returns a 409 payload when
- * printing must be withheld, or null when it may proceed.
- */
-async function resultEntryBarrier(req, cls, session, term) {
-  if (req.user.role !== Roles.TEACHER) return null;
-  if (cls.formTeacherUsername !== req.user.username) return null;
-
-  const status = await buildResultEntryStatus({ cls, session, term }).catch((error) => {
-    console.error("Result entry status check failed:", error?.message || error);
-    return null;
-  });
-  if (!status || status.complete) return null;
-
-  const names = status.pendingSubjects.map((subject) => subject.subjectName);
-  const preview = names.slice(0, 4).join(", ");
-  const extra = names.length > 4 ? ` and ${names.length - 4} more` : "";
-  return {
-    error: `Results can't be printed yet: ${status.pendingSubjects.length} subject${status.pendingSubjects.length === 1 ? "" : "s"} still have missing scores (${preview}${extra}). Wait until every subject teacher has entered their results.`,
-    code: "RESULT_ENTRY_INCOMPLETE",
-    pendingSubjects: status.pendingSubjects,
-    totalSubjects: status.totalSubjects
-  };
-}
-
 async function optionalResult(label, loader, fallback = null) {
   try {
     return await loader();
@@ -497,14 +470,26 @@ resultsRouter.get(
 
     cls = await resolveReportClass(cls, student, String(session));
 
-    const barrier = await resultEntryBarrier(req, cls, String(session), String(term));
-    if (barrier) return res.status(409).json(barrier);
+    // Form teachers can print at any time. Instead of blocking, return a signal
+    // listing any subjects whose teachers have not entered scores yet.
+    let resultEntry = null;
+    if (req.user.role === Roles.TEACHER && cls.formTeacherUsername === req.user.username) {
+      const status = await buildResultEntryStatus({ cls, session: String(session), term: String(term) }).catch((error) => {
+        console.error("Result entry status check failed:", error?.message || error);
+        return null;
+      });
+      if (status) {
+        resultEntry = { complete: !!status.complete, pendingSubjects: status.pendingSubjects || [] };
+      }
+    }
 
-    return res.json(await buildStudentReport({
+    const report = await buildStudentReport({
       student,
       cls,
       session: String(session),
       term: String(term)
-    }));
+    });
+
+    return res.json({ ...report, resultEntry });
   })
 );

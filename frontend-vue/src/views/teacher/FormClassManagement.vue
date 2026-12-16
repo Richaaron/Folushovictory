@@ -5,7 +5,6 @@ import {
   ArrowLeft, 
   Loader2, 
   FileText,
-  Send,
   Printer,
   BarChart3,
   UserPlus,
@@ -16,7 +15,7 @@ import {
   X,
   ChevronDown,
   Sparkles,
-  Lock
+  AlertTriangle
 } from 'lucide-vue-next'
 import api from '../../services/api'
 import SubjectManagementModal from '../../components/SubjectManagementModal.vue'
@@ -33,8 +32,6 @@ const className = route.query.className as string
 const students = ref<any[]>([])
 const loading = ref(true)
 const error = ref('')
-const releaseMessage = ref('')
-const releaseError = ref('')
 const generating = ref(false)
 const generateMessage = ref('')
 
@@ -63,20 +60,18 @@ const editedStudent = ref({
   subjectIds: [] as string[]
 })
 
-// Result-print barrier: the form teacher can only print once every subject
-// teacher has entered results for all eligible students.
+// Result-entry signal (non-blocking): flags any subject whose teacher has not
+// entered scores yet. The form teacher can still print at any time.
 const resultEntryComplete = ref(true)
 const resultEntryStatus = ref<any>(null)
-const resultEntryBlockedMessage = computed(() => {
+const pendingSubjectsMessage = computed(() => {
   if (resultEntryComplete.value) return ''
   const pending = resultEntryStatus.value?.pendingSubjects || []
+  if (!pending.length) return ''
   const names = pending.map((s: any) => s.subjectName).slice(0, 4).join(', ')
   const extra = pending.length > 4 ? ` and ${pending.length - 4} more` : ''
-  return `Results can't be printed yet — ${pending.length} subject${pending.length === 1 ? '' : 's'} still missing scores${names ? `: ${names}${extra}` : ''}. Wait until every subject teacher has entered their results.`
+  return `${pending.length} subject${pending.length === 1 ? '' : 's'} yet to enter scores${names ? `: ${names}${extra}` : ''}.`
 })
-
-const publishingAll = ref(false)
-const allReleased = computed(() => students.value.length > 0 && students.value.every((s: any) => s.released))
 
 const allSubjects = ref<any[]>([])
 
@@ -247,10 +242,6 @@ const handleDeleteStudent = async (studentId: string) => {
 }
 
 const openStudentReport = (student: any) => {
-  if (!resultEntryComplete.value) {
-    alert(resultEntryBlockedMessage.value)
-    return
-  }
   router.push({
     name: 'student-report',
     params: { studentId: student.studentId },
@@ -315,34 +306,6 @@ const generateRemarks = async () => {
   }
 }
 
-const publishAllResults = async () => {
-  if (!students.value.length) return
-  if (!resultEntryComplete.value) {
-    alert(resultEntryBlockedMessage.value)
-    return
-  }
-  if (!confirm(`Publish results for all ${students.value.length} student(s) in this class? Parents will be able to see them.`)) return
-  publishingAll.value = true
-  releaseMessage.value = ''
-  releaseError.value = ''
-  try {
-    const { data } = await api.post('/api/teacher/results/release-all', {
-      session: session.value,
-      term: term.value,
-      classId,
-      released: true
-    })
-    students.value.forEach((s: any) => { s.released = true })
-    releaseMessage.value = `Published results for ${data.updated || students.value.length} student(s).`
-    window.setTimeout(() => { releaseMessage.value = '' }, 3000)
-  } catch (err: any) {
-    console.error('Error publishing all results:', err)
-    releaseError.value = err.response?.data?.error || err.message || 'Failed to publish all results.'
-  } finally {
-    publishingAll.value = false
-  }
-}
-
 watch([session, term], () => {
   if (academicSettingsLoaded.value) fetchStudents()
 })
@@ -355,12 +318,11 @@ onMounted(async () => {
 <template>
   <div class="fm-page fade-in">
     <!-- Alerts -->
-    <div v-if="releaseMessage" class="fm-alert fm-alert-success">{{ releaseMessage }}</div>
-    <div v-if="releaseError" class="fm-alert fm-alert-error">{{ releaseError }}</div>
     <div v-if="generateMessage" class="fm-alert fm-alert-info">{{ generateMessage }}</div>
-    <div v-if="!resultEntryComplete" class="fm-alert fm-alert-locked">
-      <Lock class="w-4 h-4 shrink-0" />
-      <span>{{ resultEntryBlockedMessage }}</span>
+    <!-- Non-blocking signal: some subjects have not entered scores yet. Printing is still allowed. -->
+    <div v-if="pendingSubjectsMessage" class="fm-alert fm-alert-warning">
+      <AlertTriangle class="w-4 h-4 shrink-0" />
+      <span>{{ pendingSubjectsMessage }} You can still print the results, but they may be incomplete.</span>
     </div>
 
     <!-- Toolbar -->
@@ -473,16 +435,6 @@ onMounted(async () => {
             <Sparkles v-else class="w-4 h-4" />
             {{ generating ? 'Generating...' : 'Auto-generate' }}
           </button>
-          <button
-            class="fm-btn fm-btn-success"
-            @click="publishAllResults"
-            :disabled="publishingAll || !students.length || !resultEntryComplete || allReleased"
-            :title="!resultEntryComplete ? resultEntryBlockedMessage : (allReleased ? 'All results are already published' : '')"
-          >
-            <Loader2 v-if="publishingAll" class="w-4 h-4 animate-spin" />
-            <Send v-else class="w-4 h-4" />
-            {{ publishingAll ? 'Publishing...' : 'Publish All' }}
-          </button>
         </div>
       </div>
 
@@ -511,8 +463,6 @@ onMounted(async () => {
             <div class="fm-row-actions">
               <button
                 class="fm-btn fm-btn-secondary"
-                :disabled="!resultEntryComplete"
-                :title="resultEntryComplete ? '' : resultEntryBlockedMessage"
                 @click="openStudentReport(st)"
               >
                 <FileText class="w-4 h-4" /> Report
@@ -558,8 +508,7 @@ onMounted(async () => {
                   <div class="fm-cell-actions">
                     <button
                       class="fm-btn fm-btn-icon"
-                      :disabled="!resultEntryComplete"
-                      :title="resultEntryComplete ? 'Preview report' : resultEntryBlockedMessage"
+                      title="Preview report"
                       aria-label="Preview report"
                       @click="openStudentReport(st)"
                     >
@@ -790,7 +739,7 @@ onMounted(async () => {
 .fm-alert-success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
 .fm-alert-error { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
 .fm-alert-info { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
-.fm-alert-locked {
+.fm-alert-warning {
   display: flex;
   align-items: center;
   gap: 8px;
