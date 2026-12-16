@@ -30,11 +30,10 @@ const previewMode = computed(() => String(route.query.preview || '').toLowerCase
 // Signal for form teachers: subjects whose teachers have not entered scores yet.
 const pendingSubjectsSignal = computed(() => {
   if (!previewMode.value) return ''
-  const pending = data.value?.resultEntry?.pendingSubjects || []
-  if (!pending.length) return ''
-  const names = pending.map((s: any) => s.subjectName).slice(0, 4).join(', ')
-  const extra = pending.length > 4 ? ` and ${pending.length - 4} more` : ''
-  return `${pending.length} subject${pending.length === 1 ? '' : 's'} yet to enter scores${names ? `: ${names}${extra}` : ''}.`
+  const names = (data.value?.resultEntry?.pendingSubjects || []).map((s: any) => s.subjectName)
+  if (!names.length) return ''
+  const shown = names.slice(0, 5).join(', ')
+  return names.length > 5 ? `${shown} +${names.length - 5} more` : shown
 })
 
 const collectStyles = () => {
@@ -347,12 +346,12 @@ onMounted(fetchData)
 
       <!-- Preview Banner -->
       <div v-if="previewMode" class="preview-banner">
-        <strong>Preview Mode:</strong> This report is not released yet, but you are viewing it as a teacher preview.
+        <strong>Preview</strong> — not yet released to parents.
       </div>
 
       <!-- Pending-scores signal (form teacher only) -->
       <div v-if="pendingSubjectsSignal" class="pending-scores-banner">
-        <strong>Incomplete results:</strong> {{ pendingSubjectsSignal }} You can still print, but these subjects may appear blank.
+        <strong>No scores yet:</strong> {{ pendingSubjectsSignal }}
       </div>
 
       <!-- Student Info -->

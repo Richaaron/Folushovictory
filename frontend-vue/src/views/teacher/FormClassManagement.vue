@@ -66,11 +66,10 @@ const resultEntryComplete = ref(true)
 const resultEntryStatus = ref<any>(null)
 const pendingSubjectsMessage = computed(() => {
   if (resultEntryComplete.value) return ''
-  const pending = resultEntryStatus.value?.pendingSubjects || []
-  if (!pending.length) return ''
-  const names = pending.map((s: any) => s.subjectName).slice(0, 4).join(', ')
-  const extra = pending.length > 4 ? ` and ${pending.length - 4} more` : ''
-  return `${pending.length} subject${pending.length === 1 ? '' : 's'} yet to enter scores${names ? `: ${names}${extra}` : ''}.`
+  const names = (resultEntryStatus.value?.pendingSubjects || []).map((s: any) => s.subjectName)
+  if (!names.length) return ''
+  const shown = names.slice(0, 5).join(', ')
+  return names.length > 5 ? `${shown} +${names.length - 5} more` : shown
 })
 
 const allSubjects = ref<any[]>([])
@@ -322,7 +321,7 @@ onMounted(async () => {
     <!-- Non-blocking signal: some subjects have not entered scores yet. Printing is still allowed. -->
     <div v-if="pendingSubjectsMessage" class="fm-alert fm-alert-warning">
       <AlertTriangle class="w-4 h-4 shrink-0" />
-      <span>{{ pendingSubjectsMessage }} You can still print the results, but they may be incomplete.</span>
+      <span><strong>No scores yet:</strong> {{ pendingSubjectsMessage }}</span>
     </div>
 
     <!-- Toolbar -->
