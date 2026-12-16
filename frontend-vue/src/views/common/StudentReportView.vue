@@ -547,12 +547,12 @@ onMounted(fetchData)
   border-radius: 24px;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
   color: #172033;
-  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
-/* Apply Comic Sans to ALL text inside the report card */
+/* Apply a clean, readable font to ALL text inside the report card */
 .report-card *:not(svg):not(path) {
-  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', cursive !important;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
 }
 
 /* Watermark Logo */
@@ -650,7 +650,7 @@ onMounted(fetchData)
   font-weight: 900;
   line-height: 1;
   text-transform: uppercase;
-  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   color: #0f172a;
 }
 
@@ -781,7 +781,7 @@ onMounted(fetchData)
   font-size: 14px;
   font-weight: 900;
   text-transform: uppercase;
-  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
 /* Performance Summary */
@@ -850,7 +850,7 @@ onMounted(fetchData)
   font-size: 24px;
   font-weight: 900;
   color: #0f172a;
-  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
 /* Section Title */
@@ -879,7 +879,7 @@ onMounted(fetchData)
   font-size: 13px;
   font-weight: 900;
   text-transform: uppercase;
-  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   background: linear-gradient(135deg, #a855f7, #3b82f6);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -935,7 +935,7 @@ td {
 .subject-name {
   font-weight: 800;
   color: #0f172a;
-  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
 .table-frame tbody tr {
@@ -1030,7 +1030,7 @@ td {
   margin: 6px 0;
   font-size: 22px;
   font-weight: 900;
-  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   background: linear-gradient(135deg, #a855f7, #3b82f6);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -1123,8 +1123,9 @@ td {
 }
 
 .teacher-name {
-  font-family: 'Brush Script MT', 'Segoe Script', cursive;
-  font-size: 22px;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 600;
+  font-size: 18px;
   color: #0a0e27;
   text-align: center;
   line-height: 1.1;
@@ -1167,7 +1168,7 @@ td {
   display: block;
   font-size: 14px;
   font-weight: 900;
-  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   background: linear-gradient(135deg, #ffffff, #a855f7);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -1211,10 +1212,10 @@ td {
    MOBILE RESPONSIVE STYLES (≤ 640px)
    ============================================= */
 @media (max-width: 640px) {
-  /* Comic Sans for better mobile readability */
+  /* Clean font for better mobile readability */
   .report-card,
   .report-card *:not(svg):not(path) {
-    font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', cursive !important;
+    font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
   }
 
   .report-card {

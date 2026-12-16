@@ -1033,12 +1033,12 @@ onMounted(fetchStudents)
   border-radius: 24px;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
   color: #172033;
-  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
-/* Apply Comic Sans to ALL text inside the report card */
+/* Apply a clean, readable font to ALL text inside the report card */
 .report-card *:not(svg):not(path) {
-  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', cursive !important;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
 }
 
 /* Watermark Logo */
@@ -1136,7 +1136,7 @@ onMounted(fetchStudents)
   font-weight: 900;
   line-height: 1;
   text-transform: uppercase;
-  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   color: #0f172a;
 }
 
@@ -1243,7 +1243,7 @@ onMounted(fetchStudents)
   font-size: 14px;
   font-weight: 900;
   text-transform: uppercase;
-  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
 /* Performance Summary */
@@ -1312,7 +1312,7 @@ onMounted(fetchStudents)
   font-size: 24px;
   font-weight: 900;
   color: #0f172a;
-  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
 /* Section Title */
@@ -1341,7 +1341,7 @@ onMounted(fetchStudents)
   font-size: 13px;
   font-weight: 900;
   text-transform: uppercase;
-  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   background: linear-gradient(135deg, #a855f7, #3b82f6);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -1397,7 +1397,7 @@ td {
 .subject-name {
   font-weight: 800;
   color: #0f172a;
-  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
 .table-frame tbody tr {
@@ -1492,7 +1492,7 @@ td {
   margin: 6px 0;
   font-size: 22px;
   font-weight: 900;
-  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   background: linear-gradient(135deg, #a855f7, #3b82f6);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -1585,8 +1585,9 @@ td {
 }
 
 .teacher-name {
-  font-family: 'Brush Script MT', 'Segoe Script', cursive;
-  font-size: 22px;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 600;
+  font-size: 18px;
   color: #0a0e27;
   text-align: center;
   line-height: 1.1;
@@ -1629,7 +1630,7 @@ td {
   display: block;
   font-size: 14px;
   font-weight: 900;
-  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   background: linear-gradient(135deg, #ffffff, #a855f7);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -1795,7 +1796,7 @@ td {
     background: white !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-    font-family: 'Comic Sans MS', 'Comic Neue', cursive !important;
+    font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
     font-size: 16px !important;
   }
 
@@ -1939,8 +1940,8 @@ td {
     border-radius: 8px !important;
   }
 
-  .info-card span { font-size: 9px !important; font-family: 'Comic Sans MS', 'Comic Neue', cursive !important; }
-  .info-card strong { font-size: 16px !important; margin-top: 2px !important; font-family: 'Comic Sans MS', 'Comic Neue', cursive !important; }
+  .info-card span { font-size: 9px !important; font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important; }
+  .info-card strong { font-size: 16px !important; margin-top: 2px !important; font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important; }
 
   /* ---- PERFORMANCE STATS ---- */
   .performance-summary {
@@ -1980,7 +1981,7 @@ td {
     color: #000 !important;
     background: #fff !important;
     border-bottom: 1px solid #64748b !important;
-    font-family: 'Comic Sans MS', 'Comic Neue', cursive !important;
+    font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
   }
 
   .table-frame table td {
@@ -1989,7 +1990,7 @@ td {
     font-weight: 900 !important;
     color: #000 !important;
     line-height: 1.3 !important;
-    font-family: 'Comic Sans MS', 'Comic Neue', cursive !important;
+    font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
   }
 
   .grade-badge {
@@ -2015,7 +2016,7 @@ td {
     font-size: 16px !important;
     margin: 2px 0 4px !important;
     line-height: 1.4 !important;
-    font-family: 'Comic Sans MS', 'Comic Neue', cursive !important;
+    font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
   }
 
   .remark-box span { font-size: 11px !important; }
