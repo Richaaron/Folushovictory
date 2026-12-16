@@ -50,6 +50,15 @@ test("keeps showing recorded scores for legacy records without a selection", () 
   assert.equal(sheet.students[0].perSubject.some((p) => p.subjectId === "geo-id"), true);
 });
 
+test("hides an all-zero phantom record for a legacy student's unoffered subject", () => {
+  const students = [{ id: "s1", firstName: "A", lastName: "B", subjectIds: [], stream: "Art" }];
+  // Geography is an SSS elective this student never registered for; a leftover
+  // all-zero record must not surface as 0 in the broadsheet.
+  const scoresByKey = scoresByKeyFor("s1", "geo-id", { ca1: 0, ca2: 0, exam: 0 });
+  const sheet = numericBroadsheet({ students, subjects, scoresByKey, scale, level });
+  assert.equal(sheet.students[0].perSubject.some((p) => p.subjectId === "geo-id"), false);
+});
+
 test("leaves out a student who has no score recorded in any subject", () => {
   const students = [
     { id: "s1", firstName: "A", lastName: "B", subjectIds: ["math-id"] },

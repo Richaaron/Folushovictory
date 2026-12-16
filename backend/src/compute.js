@@ -69,13 +69,22 @@ export function numericBroadsheet({ students, subjects, scoresByKey, scale, leve
 
       if (isStudentEligibleForSubject(st, sub, { level: l })) return true;
 
-      // Legacy records that never had a subject selection keep showing any subject
-      // that already has a recorded score. Once a student has an explicit subject
-      // selection, a subject they are not enrolled in stays hidden even if a score
-      // was recorded earlier. The score record itself is never deleted, so it
-      // reappears in the broadsheet as soon as the subject is selected again.
+      // Once a student has an explicit subject selection, a subject they are not
+      // enrolled in stays hidden even if a score was recorded earlier. The score
+      // record itself is never deleted, so it reappears as soon as the subject is
+      // selected again.
       if (hasExplicitSelection) return false;
-      return true;
+
+      // Legacy records that never had an explicit subject selection: only keep a
+      // subject that carries a real (non-zero) score. An all-zero record is a
+      // phantom left behind by score entry, so a subject the student never
+      // registered for must render as "-" instead of 0 (otherwise it inflates the
+      // subject count and drags the student's average down).
+      return scoreSubjectIds.some((id) => {
+        const sc = scoresByKey.get(`${st.id}_${id}`);
+        if (!sc) return false;
+        return Number(sc.ca1 || 0) + Number(sc.ca2 || 0) + Number(sc.exam || 0) > 0;
+      });
     });
 
     const perSubject = studentSubjects.map((sub) => {
