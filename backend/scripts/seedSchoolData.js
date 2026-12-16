@@ -24,8 +24,8 @@ const GRADING_SCALE = {
     { letter: "A", min: 70, max: 100, remark: "Distinction" },
     { letter: "B", min: 60, max: 69, remark: "Very Good" },
     { letter: "C", min: 50, max: 59, remark: "Credit" },
-    { letter: "D", min: 45, max: 49, remark: "Pass" },
-    { letter: "F", min: 0, max: 44, remark: "Fail" },
+    { letter: "P", min: 40, max: 49, remark: "Pass" },
+    { letter: "F", min: 0, max: 39, remark: "Fail" },
   ]
 };
 

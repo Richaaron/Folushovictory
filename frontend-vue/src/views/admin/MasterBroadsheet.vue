@@ -147,6 +147,29 @@ const safeFilePart = (value: any) => {
     .replace(/\s+/g, '-')
 }
 
+// The grade bands (A/B/C/P/F) come from the config-driven grading scale.
+// Resolve the band for an average, then treat any band whose remark is not
+// "Fail" as a pass so the Result column always follows the current scale.
+const gradeForAverage = (average: any) => {
+  const grades = Array.isArray(broadsheet.value?.scale?.grades) ? broadsheet.value.scale.grades : []
+  const total = Number(average || 0)
+  for (const g of grades) {
+    const min = Number(g.min)
+    const max = Number(g.max)
+    if (Number.isFinite(min) && Number.isFinite(max) && total >= min && total <= max) {
+      return { letter: String(g.letter || ''), remark: String(g.remark || '') }
+    }
+  }
+  return { letter: '', remark: '' }
+}
+
+const resultForAverage = (average: any) => {
+  const { remark } = gradeForAverage(average)
+  if (remark) return /fail/i.test(remark) ? 'FAIL' : 'PASS'
+  // Fallback when no grading scale is configured (Pass mark = 40).
+  return Number(average) >= 40 ? 'PASS' : 'FAIL'
+}
+
 const handleExportExcel = () => {
   if (!broadsheet.value) return
 
@@ -210,7 +233,7 @@ const handleExportExcel = () => {
         <td>${escapeExcelCell(student.total)}</td>
         <td>${escapeExcelCell(student.average)}%</td>
         <td>${escapeExcelCell(student.position)}</td>
-        <td>${Number(student.average) >= 40 ? 'PASS' : 'FAIL'}</td>
+        <td>${escapeExcelCell(resultForAverage(student.average))}</td>
       `
 
     return `
@@ -545,9 +568,9 @@ watch([selectedClassId, selectedSession, selectedTerm], () => {
                 <td class="px-2 py-3.5 text-center">
                   <span 
                     class="text-[9px] font-black px-2 py-1 rounded-md uppercase tracking-wider" 
-                    :class="student.average >= 40 ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' : 'bg-red-100 text-red-900 border border-red-300'"
+                    :class="resultForAverage(student.average) === 'FAIL' ? 'bg-red-100 text-red-900 border border-red-300' : 'bg-emerald-100 text-emerald-900 border border-emerald-300'"
                   >
-                    {{ student.average >= 40 ? 'PASS' : 'FAIL' }}
+                    {{ resultForAverage(student.average) }}
                   </span>
                 </td>
               </tr>

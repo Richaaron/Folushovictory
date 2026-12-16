@@ -287,6 +287,7 @@ resultsRouter.get(
       session: String(session),
       term: String(term),
       published: Boolean(publish),
+      scale,
       ...sheet
     });
   })

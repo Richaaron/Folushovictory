@@ -118,11 +118,10 @@ const isPositionBasedClass = (report: any) => {
 const getOverallGrade = (report: any) => {
   if (report.result?.overallGrade) return report.result.overallGrade
   const average = Number(report.result?.average || 0)
-  if (average >= 80) return 'A'
-  if (average >= 70) return 'B'
-  if (average >= 60) return 'C'
-  if (average >= 50) return 'D'
-  if (average >= 40) return 'E'
+  if (average >= 70) return 'A'
+  if (average >= 60) return 'B'
+  if (average >= 50) return 'C'
+  if (average >= 40) return 'P'
   if (average > 0) return 'F'
   return 'N/A'
 }
@@ -133,6 +132,7 @@ const getGradeColor = (grade: string) => {
   if (['A', 'A+', 'A-'].includes(grade)) return 'grade-excellent'
   if (['B', 'B+', 'B-'].includes(grade)) return 'grade-strong'
   if (['C', 'C+', 'C-'].includes(grade)) return 'grade-fair'
+  if (grade === 'P') return 'grade-fair'
   return 'grade-neutral'
 }
 

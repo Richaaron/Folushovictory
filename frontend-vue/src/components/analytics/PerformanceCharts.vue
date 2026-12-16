@@ -55,17 +55,17 @@ const barData = computed(() => {
 
 // 2. Pie Chart: Grade Distribution (Overall)
 const pieData = computed(() => {
-  const grades = { 'A': 0, 'B': 0, 'C': 0, 'D': 0, 'F': 0 }
+  const grades = { 'A': 0, 'B': 0, 'C': 0, 'P': 0, 'F': 0 }
   props.students.forEach(st => {
     if (st.average >= 70) grades['A']++
     else if (st.average >= 60) grades['B']++
     else if (st.average >= 50) grades['C']++
-    else if (st.average >= 45) grades['D']++
+    else if (st.average >= 40) grades['P']++
     else if (st.average > 0) grades['F']++
   })
 
   return {
-    labels: ['A (Distinction)', 'B (Very Good)', 'C (Credit)', 'D (Pass)', 'F (Fail)'],
+    labels: ['A (Excellent)', 'B (Very Good)', 'C (Good)', 'P (Pass)', 'F (Fail)'],
     datasets: [{
       backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#64748b', '#ef4444'],
       data: Object.values(grades)
