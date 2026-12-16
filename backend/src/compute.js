@@ -59,6 +59,14 @@ export function numericBroadsheet({ students, subjects, scoresByKey, scale, leve
   const rows = students.map((st) => {
     const hasExplicitSelection = Array.isArray(st.subjectIds) && st.subjectIds.length > 0;
     const studentSubjects = subjects.filter((sub) => {
+      const scoreSubjectIds = [sub.id, ...(sub.aliasIds || [])].filter(Boolean);
+      const hasRecord = scoreSubjectIds.some((id) => scoresByKey.has(`${st.id}_${id}`));
+      // A subject with no recorded score is treated as not offered (or not yet
+      // entered). Keeping it would show a phantom 0 and inflate the subject
+      // count, which drags the student's average down, so it is excluded
+      // entirely here (the cell renders as "-" instead).
+      if (!hasRecord) return false;
+
       if (isStudentEligibleForSubject(st, sub, { level: l })) return true;
 
       // Legacy records that never had a subject selection keep showing any subject
@@ -67,8 +75,7 @@ export function numericBroadsheet({ students, subjects, scoresByKey, scale, leve
       // was recorded earlier. The score record itself is never deleted, so it
       // reappears in the broadsheet as soon as the subject is selected again.
       if (hasExplicitSelection) return false;
-      const scoreSubjectIds = [sub.id, ...(sub.aliasIds || [])].filter(Boolean);
-      return scoreSubjectIds.some((id) => scoresByKey.has(`${st.id}_${id}`));
+      return true;
     });
 
     const perSubject = studentSubjects.map((sub) => {

@@ -93,6 +93,15 @@ test("keeps a student with a score in only one subject in the ranking", () => {
   assert.equal(sheet.students.length, 2);
 });
 
+test("leaves an offered-but-unscored subject out so no phantom 0 drags the average", () => {
+  const students = [{ id: "s1", firstName: "A", lastName: "B", subjectIds: ["math-id", "geo-id"] }];
+  const scoresByKey = scoresByKeyFor("s1", "math-id", { ca1: 10, ca2: 10, exam: 40 });
+  const sheet = numericBroadsheet({ students, subjects, scoresByKey, scale, level });
+  const row = sheet.students[0];
+  assert.equal(row.perSubject.some((p) => p.subjectId === "geo-id"), false);
+  assert.equal(row.average, 60);
+});
+
 const traitSubjects = [
   { id: "crs-id", name: "CRS", maxScore: 100 },
   { id: "english-id", name: "English Language", maxScore: 100 }
