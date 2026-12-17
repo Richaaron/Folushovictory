@@ -518,8 +518,10 @@ teacherRouter.post(
     });
     if (!canEnter) return res.status(403).json({ error: "Forbidden" });
 
+    // Admins may add or amend scores even after results are published — e.g. to
+    // fill in a subject a teacher missed. Teachers stay locked once published.
     const locked = await isPublished({ classId: String(classId), session: String(session), term: String(term) });
-    if (locked) return res.status(409).json({ error: "Results already published for this class" });
+    if (locked && req.user.role !== Roles.ADMIN) return res.status(409).json({ error: "Results already published for this class" });
 
     // Save scores with the teacher's own subjectId (IRS or CRS), NOT the canonical.
     // The score key is unique per teacher's subject, preventing overwrites between
@@ -603,7 +605,7 @@ teacherRouter.post(
     if (!canEnter) return res.status(403).json({ error: "Forbidden" });
 
     const locked = await isPublished({ classId: String(classId), session: String(session), term: String(term) });
-    if (locked) return res.status(409).json({ error: "Results already published for this class" });
+    if (locked && req.user.role !== Roles.ADMIN) return res.status(409).json({ error: "Results already published for this class" });
 
     const allowedRatings = new Set(Object.values(TraitRatings));
 
