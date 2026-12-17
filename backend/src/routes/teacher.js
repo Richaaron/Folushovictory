@@ -496,7 +496,9 @@ teacherRouter.post(
       return res.status(400).json({ error: "Missing fields" });
 
     const schoolSettings = await getSchoolSettings();
-    if (schoolSettings.resultEntryDeadline) {
+    // Administrators can always enter or amend scores — e.g. to cover a subject
+    // teacher who missed one. The deadline only pauses teachers.
+    if (schoolSettings.resultEntryDeadline && req.user.role !== Roles.ADMIN) {
       const deadline = new Date(schoolSettings.resultEntryDeadline);
       if (new Date() > deadline) {
         return res.status(403).json({ error: "Result entry is currently paused. The deadline has elapsed. Contact the administrator." });

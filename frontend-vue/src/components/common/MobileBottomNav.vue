@@ -102,6 +102,7 @@ const drawerLinks = computed(() => {
   if (props.portal === 'Admin') {
     return [
       { name: 'Class & Arm Registry', desc: 'Manage arms, sessions & levels', icon: BookOpen, path: '/admin/classes' },
+      { name: 'Enter / Amend Scores', desc: 'Record scores for any subject', icon: ClipboardList, path: '/admin/score-entry' },
       { name: 'Master Broadsheet', desc: 'Term results & grading matrix', icon: BarChart3, path: '/admin/broadsheet' },
       { name: 'School & Portal Settings', desc: 'School branding, terms & password', icon: Settings, path: '/admin/settings' }
     ]

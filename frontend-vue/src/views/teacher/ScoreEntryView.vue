@@ -17,10 +17,16 @@ import {
   Users
 } from 'lucide-vue-next'
 import api from '../../services/api'
+import { useAuthStore } from '../../stores/authStore'
 
 
 const route = useRoute()
 const router = useRouter()
+
+// Administrators can enter scores for any subject (e.g. to cover a teacher who
+// missed one) and are never blocked by the result-entry deadline.
+const authStore = useAuthStore()
+const isAdmin = computed(() => authStore.userRole === 'ADMIN')
 
 const classId = route.query.classId as string
 const subjectId = route.query.subjectId as string
@@ -190,6 +196,11 @@ const countdown = ref({ days: 0, hours: 0, minutes: 0, seconds: 0, label: '' })
 let countdownTimer: ReturnType<typeof setInterval> | null = null
 
 const updateCountdown = () => {
+  // Admins are never paused by the deadline, so skip the lock entirely.
+  if (isAdmin.value) {
+    deadlinePassed.value = false
+    return
+  }
   if (!resultEntryDeadline.value) {
     deadlinePassed.value = false
     countdown.value = { days: 0, hours: 0, minutes: 0, seconds: 0, label: '' }
@@ -682,8 +693,8 @@ const printScoreSheet = () => {
     </div>
 
 
-    <!-- Deadline Banner -->
-    <div v-if="resultEntryDeadline" class="rounded-2xl border overflow-hidden shadow-sm"
+    <!-- Deadline Banner (admins can always enter, so it is hidden for them) -->
+    <div v-if="resultEntryDeadline && !isAdmin" class="rounded-2xl border overflow-hidden shadow-sm"
       :class="deadlinePassed
         ? 'border-red-300 bg-red-50'
         : countdown.days === 0 && countdown.hours === 0 && countdown.minutes < 30

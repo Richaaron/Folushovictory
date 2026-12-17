@@ -73,6 +73,16 @@ const router = createRouter({
           component: () => import('../views/admin/MasterBroadsheet.vue')
         },
         {
+          path: 'score-entry',
+          name: 'admin-score-entry',
+          component: () => import('../views/admin/AdminScoreEntry.vue')
+        },
+        {
+          path: 'scores/:id',
+          name: 'admin-scores',
+          component: () => import('../views/teacher/ScoreEntryView.vue')
+        },
+        {
           path: 'settings',
           name: 'settings',
           component: () => import('../views/SettingsView.vue')

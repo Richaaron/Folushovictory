@@ -9,6 +9,7 @@ import {
   BookOpen,
   GraduationCap,
   BarChart3,
+  ClipboardList,
   Settings,
   ChevronLeft,
   ChevronRight
@@ -29,6 +30,7 @@ const menuItems = [
   { name: 'Classes', icon: BookOpen, route: '/admin/classes' },
   { name: 'Students', icon: GraduationCap, route: '/admin/students' },
   { name: 'Results', icon: BarChart3, route: '/admin/broadsheet' },
+  { name: 'Score Entry', icon: ClipboardList, route: '/admin/score-entry' },
   { name: 'Settings', icon: Settings, route: '/admin/settings' },
 ]
 </script>
